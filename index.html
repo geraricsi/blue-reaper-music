@@ -17,7 +17,7 @@ main{padding:16px;max-width:760px;margin:auto;padding-bottom:150px}
 .hero{background:linear-gradient(130deg,#252016,#101820);border:1px solid #80632d;border-radius:20px;padding:20px;margin-bottom:16px}
 .flame{font-size:36px;color:var(--blue)}h1{font-size:21px;color:var(--gold);margin:5px 0}p{color:#c9c3b5}
 input,select,textarea{width:100%;padding:12px;border-radius:11px;border:1px solid #423a2b;background:#202020;color:#fff;margin:6px 0 12px}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:14px 0}.tabs button{padding:10px 4px;font-size:13px}.tabs button.active{background:var(--gold);color:#15110a}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:14px 0}.tabs button{padding:10px 4px;font-size:13px}.tabs button.active{background:var(--gold);color:#15110a}
 .chips{display:flex;gap:7px;overflow:auto;margin:12px 0}.chips button{white-space:nowrap}.chips button.active{background:var(--gold);color:#111}
 .track{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid #302b22}.cover{width:49px;height:49px;border-radius:10px;background:#302719;display:grid;place-items:center;color:var(--gold);font-size:23px;flex-shrink:0;overflow:hidden}.cover img{width:100%;height:100%;object-fit:cover}.meta{flex:1;min-width:0}.meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta small{color:var(--muted)}.actions{display:flex;gap:5px}.actions button{padding:8px}
 .panel{background:var(--panel);border:1px solid #514126;border-radius:16px;padding:14px;margin:14px 0}
@@ -33,7 +33,7 @@ footer{text-align:center;color:#766747;font-size:11px;padding:16px}
 <main>
 <section class="hero"><div class="flame">🔥</div><h1>YOUR MUSIC. YOUR WORLD.</h1><p>Saját zenéid egy helyen. Rap · Hiphop · Pop · Melankolikus</p></section>
 <div class="tabs">
-<button class="active" data-tab="home">Kezdőlap</button><button data-tab="library">Könyvtár</button><button data-tab="owner">Feltöltés</button><button data-tab="about">Névjegy</button>
+<button class="active" data-tab="home">Kezdőlap</button><button data-tab="library">Könyvtár</button><button data-tab="ai">BLUE REAPER AI</button><button data-tab="owner">Feltöltés</button><button data-tab="about">Névjegy</button>
 </div>
 <section id="home">
 <input id="search" placeholder="Keress dalra vagy műfajra…">
@@ -43,6 +43,20 @@ footer{text-align:center;color:#766747;font-size:11px;padding:16px}
 <section id="library" class="hidden">
 <h3>Kedvenceim ❤️</h3><div id="favorites"></div>
 <h3>Saját lejátszási lista</h3><div id="playlist"></div>
+</section>
+<section id="ai" class="hidden">
+<div class="panel">
+<h3 class="gold">🔥 BLUE REAPER AI</h3>
+<p class="muted">Saját zenei asszisztensed · próbaüzem</p>
+<p>Írj nekem a zenéidről, kérj ajánlást, vagy kérj segítséget lejátszási lista összeállításához!</p>
+<div id="aiChat" aria-live="polite" style="display:flex;flex-direction:column;gap:10px;margin:14px 0">
+<div style="align-self:flex-start;background:#29251d;border:1px solid #80632d;border-radius:14px;padding:12px;max-width:90%"><b class="gold">BLUE REAPER AI</b><br>Szia! Miben segíthetek a zenéiddel kapcsolatban?</div>
+</div>
+<div class="chips"><button data-aiquick="Ajánlj nekem zenét a könyvtáramból!">🎧 Zeneajánló</button><button data-aiquick="Készíts egy rap lejátszási listát!">🎤 Rap lista</button><button data-aiquick="Milyen műfajok vannak a könyvtáramban?">📀 Műfajok</button></div>
+<label for="aiInput">Üzeneted</label><textarea id="aiInput" rows="2" placeholder="Írd ide, mit szeretnél…"></textarea>
+<button class="primary" id="aiSend">ÜZENET KÜLDÉSE</button>
+<p class="muted" style="margin-bottom:0">Ez jelenleg helyi AI-demó: a válaszokat az alkalmazás adja, nem külső AI-modell.</p>
+</div>
 </section>
 <section id="owner" class="hidden">
 <div class="panel"><h3 class="gold">Tulajdonosi zenei tár</h3>
@@ -59,7 +73,7 @@ footer{text-align:center;color:#766747;font-size:11px;padding:16px}
 </main>
 <div id="player"><div class="playerrow"><div class="cover">♫</div><div class="meta"><b id="nowtitle">Nincs kiválasztott zene</b><small id="nowgenre">BLUE REAPER MUSIC</small></div><button id="play">▶</button></div><input id="progress" type="range" min="0" max="100" value="0"></div>
 <audio id="audioPlayer"></audio>
-<footer>BLUE REAPER MUSIC · DEMO 0.1 · YOUR MUSIC. YOUR WORLD.</footer>
+<footer>BLUE REAPER MUSIC · DEMO 0.2 · AI · YOUR MUSIC. YOUR WORLD.</footer>
 <script>
 const $=id=>document.getElementById(id);
 let songs=[],favorites=new Set(),playlist=new Set(),current=null,filter='Összes',deferredPrompt=null;
@@ -78,13 +92,32 @@ function card(s){return `<div class="track"><div class="cover">${s.cover?`<img s
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function playSong(id){const s=songs.find(x=>x.id===id);if(!s)return;current=s;audio.src=s.src;audio.play().catch(()=>{});$('nowtitle').textContent=s.title;$('nowgenre').textContent=s.genre+' · BLUE REAPER';$('play').textContent='Ⅱ'}
 document.addEventListener('click',e=>{
- const tab=e.target.closest('[data-tab]');if(tab){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===tab));['home','library','owner','about'].forEach(id=>$(id).classList.toggle('hidden',id!==tab.dataset.tab))}
+ const tab=e.target.closest('[data-tab]');if(tab){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===tab));['home','library','ai','owner','about'].forEach(id=>$(id).classList.toggle('hidden',id!==tab.dataset.tab))}
  const g=e.target.closest('[data-genre]');if(g){filter=g.dataset.genre;render()}
  const p=e.target.closest('[data-play]');if(p)playSong(p.dataset.play);
  const f=e.target.closest('[data-fav]');if(f){const id=f.dataset.fav;favorites.has(id)?favorites.delete(id):favorites.add(id);const s=songs.find(x=>x.id===id);if(s)s.fav=favorites.has(id);save();render()}
  const l=e.target.closest('[data-list]');if(l){const id=l.dataset.list;playlist.has(id)?playlist.delete(id):playlist.add(id);const s=songs.find(x=>x.id===id);if(s)s.listed=playlist.has(id);save();render()}
 });
 $('search').addEventListener('input',render);
+
+function aiReply(message){
+ const m=message.toLowerCase();
+ const catalog=songs;
+ if(!catalog.length)return 'Még nincs dal a könyvtáradban. Tölts fel néhány saját zenét, és utána tudok ajánlásokat adni a helyi demókatalógusból. Addig is segíthetek lejátszási lista-ötletekkel vagy zenei tervekkel.';
+ if(m.includes('műfaj')||m.includes('mufaj')){const genres=[...new Set(catalog.map(s=>s.genre))];return 'A könyvtáradban jelenleg ezek a műfajok szerepelnek: '+genres.join(', ')+'. Összesen '+catalog.length+' dal van hozzáadva.'}
+ if(m.includes('rap')||m.includes('lista')||m.includes('ajánl')||m.includes('ajanl')||m.includes('zene')){
+   let matches=catalog.filter(s=>m.includes('rap')?['rap','hiphop'].includes((s.genre||'').toLowerCase()):true).slice(0,5);
+   if(!matches.length)matches=catalog.slice(0,5);
+   return 'Ezeket a dalokat ajánlom a saját könyvtáradból: '+matches.map((s,i)=>(i+1)+'. '+s.title+' ('+s.genre+')').join(' · ')+'. A lejátszáshoz nyisd meg a Könyvtárat vagy a Kezdőlapot.';
+ }
+ if(m.includes('szöveg')||m.includes('dalszöveg'))return 'A dalszövegeidhez adhatok témákat, rímpárokat és dalszerkezeti ötleteket. Írd meg a dal hangulatát és témáját!';
+ return 'Értem! A BLUE REAPER AI demóban a zenekönyvtáradról, műfajokról, kedvencekről és lejátszási listákról tudok segíteni. Kérhetsz például rapajánlót vagy listát a feltöltött dalaidból.';
+}
+function sendAI(text){const msg=(text||$('aiInput').value).trim();if(!msg)return;const chat=$('aiChat');const user=document.createElement('div');user.style.cssText='align-self:flex-end;background:#173044;border:1px solid #3976a0;border-radius:14px;padding:12px;max-width:90%';user.textContent=msg;chat.appendChild(user);const reply=document.createElement('div');reply.style.cssText='align-self:flex-start;background:#29251d;border:1px solid #80632d;border-radius:14px;padding:12px;max-width:90%;white-space:pre-wrap';const label=document.createElement('b');label.className='gold';label.textContent='BLUE REAPER AI';reply.appendChild(label);reply.appendChild(document.createElement('br'));reply.appendChild(document.createTextNode(aiReply(msg)));chat.appendChild(reply);$('aiInput').value='';chat.scrollIntoView({behavior:'smooth',block:'end'});}
+$('aiSend').onclick=()=>sendAI();
+$('aiInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAI()}});
+document.addEventListener('click',e=>{const q=e.target.closest('[data-aiquick]');if(q)sendAI(q.dataset.aiquick)});
+
 $('add').onclick=async()=>{
  const title=$('title').value.trim(),file=$('audio').files[0],genre=$('genre').value;
  if(!title||!file){$('notice').textContent='Adj meg dalcímet és válassz hangfájlt.';return}

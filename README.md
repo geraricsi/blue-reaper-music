@@ -23,3 +23,7 @@ A valódi online verzióhoz Firebase Auth, Firestore, Storage, szerveroldali tul
 4. Indítsd el a BLUE REAPER MUSIC ikonnal.
 
 A ZIP-ben lévő fájl önmagában nem telepíthető APK.
+
+
+## BLUE REAPER AI – demó
+A Kezdőlap és Könyvtár mellett megjelent a BLUE REAPER AI fül. A helyi demó képes a telefonon tárolt katalógusból műfajokat és egyszerű zeneajánlásokat adni, valamint általános zenei ötletekkel segíteni. Ez még nem valódi, felhőalapú generatív AI. Ahhoz külön, szerveroldali API-kapcsolat és biztonságos kulcskezelés szükséges. API-kulcsot soha ne tegyél a nyilvános GitHub-repóba.
