@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101010">
-  <meta name="description" content="BLUE REAPER MUSIC - AI dalszöveg-éneklő és zenekönyvtár">
+  <meta name="description" content="BLUE REAPER MUSIC - zenelejátszó és hangos dalszöveg-felolvasó">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <title>BLUE REAPER MUSIC</title>
@@ -38,9 +38,9 @@
 <body>
 <header><div><div class="brand">BLUE REAPER</div><div class="sub">MUSIC</div></div><div class="flame">♨</div></header>
 <main>
-  <section class="hero"><div class="flame">🔥</div><h1>YOUR MUSIC. YOUR WORLD.</h1><p>Saját zenéid, dalszövegeid és ingyenes AI-éneklő egy helyen.</p></section>
+  <section class="hero"><div class="flame">🔥</div><h1>YOUR MUSIC. YOUR WORLD.</h1><p>Saját zenéid, dalszövegeid és ingyenes felolvasóhang egy helyen.</p></section>
   <div class="tabs">
-    <button class="active" data-tab="home">Kezdőlap</button><button data-tab="library">Könyvtár</button><button data-tab="singer">AI énekes</button><button data-tab="owner">Feltöltés</button><button data-tab="about">Névjegy</button>
+    <button class="active" data-tab="home">Kezdőlap</button><button data-tab="library">Könyvtár</button><button data-tab="singer">Hangfelolvasó</button><button data-tab="owner">Feltöltés</button><button data-tab="about">Névjegy</button>
   </div>
   <section id="home">
     <div class="panel">
@@ -59,20 +59,22 @@
   </section>
   <section id="singer" class="hidden">
     <div class="panel">
-      <h3 class="gold">🎤 Ingyenes AI-éneklő</h3>
-      <p class="muted">A telefon vagy böngésző beépített, ingyenes hangmotorja énekel. Külső API-kulcs vagy fizetés nem kell.</p>
+      <h3 class="gold">🔊 Természetes hangos felolvasó</h3>
+      <p class="muted">Ingyenes és API-kulcs nélküli: a készülék telepített beszédhangját használja. A kiválasztott szöveget felolvassa, nem énekli.</p>
       <label for="singerLyrics">Dalszöveg</label>
       <textarea id="singerLyrics" rows="8" placeholder="Írd ide a dalszöveget..."></textarea>
       <div class="grid">
-        <div><label for="voiceSelect">Hang</label><select id="voiceSelect"><option value="">Alapértelmezett hang</option></select></div>
-        <div><label for="pitch">Hangmagasság: <span id="pitchValue">1.00</span></label><input id="pitch" type="range" min="0.5" max="1.8" step="0.05" value="1"></div>
-        <div><label for="rate">Sebesség: <span id="rateValue">0.82</span></label><input id="rate" type="range" min="0.4" max="1.4" step="0.05" value="0.82"></div>
+        <div><label for="voiceSelect">Hang (a magyar hangok előre kerülnek)</label><select id="voiceSelect"><option value="">Automatikus hang</option></select></div>
+        <div><label for="pitch">Hangmagasság: <span id="pitchValue">1.00</span></label><input id="pitch" type="range" min="0.8" max="1.2" step="0.05" value="1"></div>
+        <div><label for="rate">Sebesség: <span id="rateValue">0.95</span></label><input id="rate" type="range" min="0.75" max="1.2" step="0.05" value="0.95"></div>
         <div><label for="volume">Hangosság: <span id="volumeValue">100%</span></label><input id="volume" type="range" min="0" max="1" step="0.05" value="1"></div>
       </div>
-      <button class="primary" id="sing">ÉNEK INDÍTÁSA</button>
+      <p class="muted" id="voiceStatus" aria-live="polite"></p>
+      <button class="primary" id="sing">FELOLVASÁS INDÍTÁSA</button>
+      <button id="voiceTest" style="width:100%;margin-top:8px">Hang kipróbálása</button>
       <button id="singStop" style="width:100%;margin-top:8px" disabled>Leállítás</button>
       <div id="lyricLines"></div>
-      <p class="muted">A hangminőség készülékfüggő. Androidon válassz telepített magyar vagy angol hangot a készülék beszédbeállításaiban.</p>
+      <p class="muted">A legtermészetesebb hang a készüléktől függ. Androidon a Beállítások → Szövegfelolvasás menüben telepítsd a magyar hangadatokat, majd válaszd ki itt a magyar hangot.</p>
     </div>
   </section>
   <section id="owner" class="hidden">
@@ -89,15 +91,15 @@
   </section>
   <section id="about" class="hidden">
     <div class="panel">
-      <h3 class="gold">BLUE REAPER MUSIC</h3><p>Ingyenes PWA zenelejátszó és AI-éneklő.</p>
-      <p class="muted">A zenék helyben, a böngésző IndexedDB tárhelyén tárolódnak. Az éneklő API-kulcs nélkül, a böngésző beépített Speech Synthesis hangjait használja.</p>
+      <h3 class="gold">BLUE REAPER MUSIC</h3><p>Ingyenes PWA zenelejátszó és hangos dalszöveg-felolvasó.</p>
+      <p class="muted">A zenék helyben, a böngésző IndexedDB tárhelyén tárolódnak. A felolvasó a készülék beépített Speech Synthesis hangját használja.</p>
       <button id="install" class="hidden">Telepítés a készülékre</button>
     </div>
   </section>
 </main>
 <div id="player"><div class="playerrow"><div class="cover">♫</div><div class="meta"><b id="nowtitle">Nincs kiválasztott zene</b><small id="nowgenre">BLUE REAPER MUSIC</small></div><button id="play">▶</button></div><input id="progress" type="range" min="0" max="100" value="0"></div>
 <audio id="audioPlayer"></audio>
-<footer>BLUE REAPER MUSIC · AI · YOUR MUSIC. YOUR WORLD.</footer>
+<footer>BLUE REAPER MUSIC · YOUR MUSIC. YOUR WORLD.</footer>
 <script>
 const $=id=>document.getElementById(id);
 let songs=[],favorites=new Set(),playlist=new Set(),current=null,filter='Összes',deferredPrompt=null,db=null;
@@ -127,7 +129,7 @@ async function save(s){if(!db)return;await new Promise((resolve,reject)=>{const 
 async function removeSong(id){await new Promise((resolve,reject)=>{const tx=db.transaction('songs','readwrite');tx.objectStore('songs').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});songs=songs.filter(s=>s.id!==id);render()}
 
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function card(s){return `<div class="track"><div class="cover">${s.cover?`<img src="${s.cover}">`:'♫'}</div><div class="meta"><b>${esc(s.title)}</b><small>${esc(s.genre)} · BLUE REAPER</small></div><div class="actions"><button data-play="${s.id}" title="Lejátszás">▶</button><button data-fav="${s.id}" title="Kedvenc">${favorites.has(s.id)?'♥':'♡'}</button><button data-list="${s.id}" title="Lejátszási lista">＋</button><button data-sing="${s.id}" title="AI éneklés">🎤</button><button data-delete="${s.id}" title="Törlés">×</button></div></div>`}
+function card(s){return `<div class="track"><div class="cover">${s.cover?`<img src="${s.cover}">`:'♫'}</div><div class="meta"><b>${esc(s.title)}</b><small>${esc(s.genre)} · BLUE REAPER</small></div><div class="actions"><button data-play="${s.id}" title="Lejátszás">▶</button><button data-fav="${s.id}" title="Kedvenc">${favorites.has(s.id)?'♥':'♡'}</button><button data-list="${s.id}" title="Lejátszási lista">＋</button><button data-sing="${s.id}" title="Dalszöveg felolvasása">🔊</button><button data-delete="${s.id}" title="Törlés">×</button></div></div>`}
 function render(){
   const q=$('search').value.toLowerCase();
   const filtered=songs.filter(s=>(filter==='Összes'||s.genre===filter)&&(s.title+' '+s.genre).toLowerCase().includes(q));
@@ -150,35 +152,71 @@ document.addEventListener('click',async e=>{
 function activateSinger(){['home','library','singer','owner','about'].forEach(id=>$(id).classList.toggle('hidden',id!=='singer'));document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='singer'))}
 $('search').addEventListener('input',render);
 
+function rankedVoices(){
+  return speechSynthesis.getVoices().sort((a,b)=>{
+    const score=v=>(/^hu\b/i.test(v.lang)?100:0)+(/natural|neural|premium|enhanced/i.test(v.name)?20:0)+(v.localService?2:0);
+    return score(b)-score(a);
+  });
+}
 async function loadVoiceList(){
-  const voices=speechSynthesis.getVoices();
-  const select=$('voiceSelect'),previous=select.value;
-  select.innerHTML='<option value="">Alapértelmezett hang</option>'+voices.map((v,i)=>`<option value="${i}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');
-  if(previous)select.value=previous;
+  const voices=rankedVoices(),select=$('voiceSelect'),previous=select.dataset.voiceUri;
+  select.innerHTML='<option value="">Automatikus hang</option>'+voices.map((v,i)=>`<option value="${i}">${/^hu\b/i.test(v.lang)?'★ ':''}${esc(v.name)} (${esc(v.lang)})</option>`).join('');
+  const previousIndex=voices.findIndex(v=>v.voiceURI===previous);
+  const preferredIndex=voices.findIndex(v=>/^hu\b/i.test(v.lang));
+  if(previousIndex>=0)select.value=String(previousIndex);
+  else if(preferredIndex>=0)select.value=String(preferredIndex);
+  select.dataset.voiceUri=voices[Number(select.value)]?.voiceURI||'';
+  $('voiceStatus').textContent=!voices.length
+    ?'Nem található telepített hang. Telepíts beszédhangot a készülék beállításaiban, majd nyisd meg újra az alkalmazást.'
+    :preferredIndex>=0
+      ?'Magyar hang elérhető; a hangválasztóban ★ jelöli.'
+      :'Nincs magyar hang telepítve; a készülék alapértelmezett hangját használja.';
 }
 if('speechSynthesis' in window){loadVoiceList();speechSynthesis.onvoiceschanged=loadVoiceList}
+function selectedVoice(voices=rankedVoices()){
+  const value=$('voiceSelect').value;
+  return value!==''?voices[Number(value)]||null:voices.find(v=>/^hu\b/i.test(v.lang))||null;
+}
+$('voiceSelect').addEventListener('change',()=>{
+  const voice=selectedVoice();
+  $('voiceSelect').dataset.voiceUri=voice?.voiceURI||'';
+  $('voiceStatus').textContent=voice?'Kiválasztott hang: '+voice.name+' ('+voice.lang+')':'A készülék alapértelmezett hangját használja.';
+});
 function singerLines(){return $('singerLyrics').value.split(/\n+/).map(s=>s.trim()).filter(Boolean)}
 function renderSingerLines(){const lines=singerLines();$('lyricLines').innerHTML=lines.length?lines.map((l,i)=>`<div data-line="${i}">${esc(l)}</div>`).join(''):'<p class="muted">A szövegsorok itt követhetők éneklés közben.</p>'}
 $('singerLyrics').addEventListener('input',renderSingerLines);
 ['pitch','rate','volume'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='pitch')$('pitchValue').textContent=Number($('pitch').value).toFixed(2);if(id==='rate')$('rateValue').textContent=Number($('rate').value).toFixed(2);if(id==='volume')$('volumeValue').textContent=Math.round($('volume').value*100)+'%'}));
-let singerQueue=[];
 function stopSinging(){speechSynthesis.cancel();$('sing').disabled=false;$('singStop').disabled=true;document.querySelectorAll('[data-line]').forEach(x=>x.classList.remove('active-line'))}
 $('sing').onclick=()=>{
   const text=$('singerLyrics').value.trim();
   if(!text){$('lyricLines').innerHTML='<p class="muted">Előbb írd be vagy töltsd be a dalszöveget.</p>';return}
   if(!('speechSynthesis' in window)){alert('A böngésződ nem támogatja a beszédszintézist. Próbáld Chrome vagy Edge böngészővel.');return}
-  speechSynthesis.cancel();renderSingerLines();const lines=singerLines();const voices=speechSynthesis.getVoices();const vi=$('voiceSelect').value;
+  speechSynthesis.cancel();renderSingerLines();
+  const lines=singerLines(),normalizedText=lines.join('\n'),voice=selectedVoice();
   $('sing').disabled=true;$('singStop').disabled=false;
-  lines.forEach((line,i)=>{
-    const u=new SpeechSynthesisUtterance(line);
-    if(voices[vi])u.voice=voices[Number(vi)];
-    u.rate=Number($('rate').value);u.pitch=Number($('pitch').value);u.volume=Number($('volume').value);
-    u.lang=(voices[Number(vi)]||{}).lang||'hu-HU';
-    u.onstart=()=>{document.querySelectorAll('[data-line]').forEach(x=>x.classList.remove('active-line'));const el=document.querySelector(`[data-line="${i}"]`);if(el){el.classList.add('active-line');el.scrollIntoView({block:'nearest',behavior:'smooth'})}};
-    u.onend=()=>{if(i===lines.length-1){$('sing').disabled=false;$('singStop').disabled=true}};
-    u.onerror=()=>{$('sing').disabled=false;$('singStop').disabled=true};
-    singerQueue.push(u);speechSynthesis.speak(u);
-  });
+  const u=new SpeechSynthesisUtterance(normalizedText);
+  if(voice)u.voice=voice;
+  u.rate=Number($('rate').value);u.pitch=Number($('pitch').value);u.volume=Number($('volume').value);
+  u.lang=voice?.lang||'hu-HU';
+  const highlightLine=i=>{
+    document.querySelectorAll('[data-line]').forEach(x=>x.classList.remove('active-line'));
+    const el=document.querySelector(`[data-line="${i}"]`);
+    if(el){el.classList.add('active-line');el.scrollIntoView({block:'nearest',behavior:'smooth'})}
+  };
+  u.onstart=()=>highlightLine(0);
+  u.onboundary=e=>{if(e.name==='word'){const line=(normalizedText.slice(0,e.charIndex).match(/\n/g)||[]).length;highlightLine(Math.min(line,lines.length-1))}};
+  u.onend=()=>{$('sing').disabled=false;$('singStop').disabled=true};
+  u.onerror=()=>{$('sing').disabled=false;$('singStop').disabled=true};
+  speechSynthesis.speak(u);
+};
+$('voiceTest').onclick=()=>{
+  if(!('speechSynthesis' in window))return;
+  stopSinging();
+  const voice=selectedVoice();
+  const sample=new SpeechSynthesisUtterance('Szia! Ez a kiválasztott hang. A legtermészetesebb hang a készülékeden érhető el.');
+  if(voice)sample.voice=voice;
+  sample.lang=voice?.lang||'hu-HU';sample.rate=Number($('rate').value);sample.pitch=Number($('pitch').value);
+  speechSynthesis.speak(sample);
 };
 $('singStop').onclick=stopSinging;
 
