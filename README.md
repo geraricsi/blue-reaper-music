@@ -4,7 +4,8 @@ Telepíthető PWA zenelejátszó és ingyenes, készülékhangot használó dals
 
 ## Funkciók
 - MP3/WAV/M4A fájlok tartós tárolása az eszközön
-- keresés, műfajszűrés, kedvencek és lejátszási lista
+- dalletöltés, cím szerkesztése, keresés, műfajszűrés, kedvencek és lejátszási lista
+- dalszöveg, dalcím és stílus előkészítése Suno-generáláshoz
 - dalszöveg felolvasása a böngésző vagy a készülék hangjával, API-kulcs nélkül
 - a magyar hang automatikus előnyben részesítése, hangpróba és felolvasási sebesség beállítása
 - GitHub Pages telepítés és PWA kezdőképernyős használat
