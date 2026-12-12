@@ -29,6 +29,7 @@
     .gold{color:var(--gold)}.muted{color:var(--muted);font-size:13px}.hidden{display:none!important}.primary{background:var(--gold);color:#16120a;font-weight:700;width:100%}
     label{color:var(--gold);font-size:13px}#notice{color:#d6ad55;font-size:13px;min-height:20px}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid>div{min-width:0}
+    .sunoLink{display:block;text-align:center;text-decoration:none;border:1px solid #80632d;background:var(--gold);color:#16120a;font-weight:700;border-radius:12px;padding:12px;margin-top:10px}
     #lyricLines{max-height:270px;overflow:auto;background:#111;border-radius:12px;padding:12px;border:1px solid #302b22}
     #lyricLines div{padding:6px 8px;border-radius:8px;color:#bbb}.active-line{background:#3a301c;color:#fff!important;border-left:3px solid var(--gold)}
     footer{text-align:center;color:#766747;font-size:11px;padding:16px}
@@ -75,6 +76,18 @@
       <button id="singStop" style="width:100%;margin-top:8px" disabled>Leállítás</button>
       <div id="lyricLines"></div>
       <p class="muted">A legtermészetesebb hang a készüléktől függ. Androidon a Beállítások → Szövegfelolvasás menüben telepítsd a magyar hangadatokat, majd válaszd ki itt a magyar hangot.</p>
+    </div>
+    <div class="panel">
+      <h3 class="gold">🎶 AI-dal készítése Suno-val</h3>
+      <p class="muted">A Suno valódi dallamot és énekhangot készít. Másold át külön a dalszöveget és a stílust, generáld le a dalt, majd töltsd le MP3-ként. A Suno ingyenes kerete fiókhoz kötött, és változhat.</p>
+      <label for="sunoStyle">Zenei stílus / hangulat</label>
+      <textarea id="sunoStyle" rows="3" placeholder="Például: magyar pop, érzelmes női ének, zongora, közepes tempó">Magyar pop, érzelmes ének, zongora, közepes tempó</textarea>
+      <div class="grid">
+        <button id="copySunoLyrics">Dalszöveg másolása</button>
+        <button id="copySunoStyle">Stílus másolása</button>
+      </div>
+      <a class="sunoLink" href="https://suno.com/create" target="_blank" rel="noopener noreferrer">Suno megnyitása</a>
+      <p class="muted" id="sunoStatus" aria-live="polite">A Sunóban válaszd a Custom módot, és illeszd a szöveget a Lyrics, a stílust a Style mezőbe. Letöltés után a Feltöltés menüben add hozzá az MP3-at.</p>
     </div>
   </section>
   <section id="owner" class="hidden">
@@ -219,6 +232,24 @@ $('voiceTest').onclick=()=>{
   speechSynthesis.speak(sample);
 };
 $('singStop').onclick=stopSinging;
+async function copyText(text){
+  if(navigator.clipboard?.writeText&&window.isSecureContext){
+    try{await navigator.clipboard.writeText(text);return}catch(e){}
+  }
+  const field=document.createElement('textarea');
+  field.value=text;field.style.position='fixed';field.style.opacity='0';
+  document.body.appendChild(field);field.select();
+  const copied=document.execCommand('copy');field.remove();
+  if(!copied)throw new Error('A böngésző nem engedte a vágólapra másolást.');
+}
+async function copyForSuno(inputId,label){
+  const text=$(inputId).value.trim();
+  if(!text){$('sunoStatus').textContent='Előbb tölts ki egy értéket: '+label.toLowerCase()+'.';return}
+  try{$('sunoStatus').textContent=label+' másolása…';await copyText(text);$('sunoStatus').textContent=label+' a vágólapra másolva. Illeszd be a Suno megfelelő mezőjébe.'}
+  catch(error){$('sunoStatus').textContent='Nem sikerült másolni: '+error.message+' Jelöld ki és másold ki kézzel a mező tartalmát.'}
+}
+$('copySunoLyrics').onclick=()=>copyForSuno('singerLyrics','A dalszöveg');
+$('copySunoStyle').onclick=()=>copyForSuno('sunoStyle','A stílusleírás');
 
 $('add').onclick=async()=>{
   const title=$('title').value.trim(),file=$('audio').files[0],genre=$('genre').value;
