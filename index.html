@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101010">
-  <meta name="description" content="BLUE REAPER MUSIC: saját zenék lejátszása és letöltése, dalszöveg-felolvasás, valamint AI zenei funkciók.">
+  <meta name="description" content="BLUE REAPER MUSIC: saját zenék, dalszövegírás, dalcím- és stílusötletek, letöltés és AI zenei funkciók.">
   <link rel="canonical" href="https://geraricsi.github.io/blue-reaper-music/">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -22,7 +22,7 @@
     "name": "BLUE REAPER MUSIC",
     "url": "https://geraricsi.github.io/blue-reaper-music/",
     "inLanguage": "hu",
-    "description": "Saját zenék lejátszása és letöltése, dalszöveg-felolvasás és AI zenei funkciók."
+    "description": "Saját zenék, dalszövegírás, dalcím- és stílusötletek, letöltés és AI zenei funkciók."
   }
   </script>
   <title>BLUE REAPER MUSIC</title>
@@ -50,8 +50,6 @@
     .sunoLink{display:block;text-align:center;text-decoration:none;border:1px solid #80632d;background:var(--gold);color:#16120a;font-weight:700;border-radius:12px;padding:12px;margin-top:10px}
     .videoResult video{width:100%;margin-top:10px;border-radius:12px;background:#000}.videoResult a{color:var(--gold)}
     #appNotice{color:#d6ad55;font-size:13px;min-height:20px}#appNotice:empty{display:none}
-    #lyricLines{max-height:270px;overflow:auto;background:#111;border-radius:12px;padding:12px;border:1px solid #302b22}
-    #lyricLines div{padding:6px 8px;border-radius:8px;color:#bbb}.active-line{background:#3a301c;color:#fff!important;border-left:3px solid var(--gold)}
     footer{text-align:center;color:#766747;font-size:11px;padding:16px}
     @media(max-width:480px){.tabs{gap:4px}.tabs button{font-size:11px}.grid{grid-template-columns:1fr}.actions button{padding:7px 6px}}
   </style>
@@ -59,9 +57,9 @@
 <body>
 <header><div><div class="brand">BLUE REAPER</div><div class="sub">MUSIC</div></div><div class="flame">♨</div></header>
 <main>
-  <section class="hero"><div class="flame">🔥</div><h1>YOUR MUSIC. YOUR WORLD.</h1><p>Saját zenéid, dalszövegeid és ingyenes felolvasóhang egy helyen.</p></section>
+  <section class="hero"><div class="flame">🔥</div><h1>YOUR MUSIC. YOUR WORLD.</h1><p>Írd meg a dalszöveged, válassz címet és stílust, majd készíts belőle dalt.</p></section>
   <div class="tabs">
-    <button class="active" data-tab="home">Kezdőlap</button><button data-tab="library">Könyvtár</button><button data-tab="singer">Hangfelolvasó</button><button data-tab="owner">Feltöltés</button><button data-tab="about">Névjegy</button>
+    <button class="active" data-tab="home">Kezdőlap</button><button data-tab="library">Könyvtár</button><button data-tab="songwriting">Dalírás</button><button data-tab="owner">Feltöltés</button><button data-tab="about">Névjegy</button>
   </div>
   <p id="appNotice" role="status" aria-live="polite"></p>
   <section id="home">
@@ -79,39 +77,26 @@
     <h3>Kedvenceim ❤️</h3><div id="favorites"></div>
     <h3>Saját lejátszási lista</h3><div id="playlist"></div>
   </section>
-  <section id="singer" class="hidden">
+  <section id="songwriting" class="hidden">
     <div class="panel">
-      <h3 class="gold">🔊 Természetes hangos felolvasó</h3>
-      <p class="muted">Ingyenes és API-kulcs nélküli: a készülék telepített beszédhangját használja. A kiválasztott szöveget felolvassa, nem énekli.</p>
-      <label for="singerLyrics">Dalszöveg</label>
-      <textarea id="singerLyrics" rows="8" placeholder="Írd ide a dalszöveget..."></textarea>
-      <div class="grid">
-        <div><label for="voiceSelect">Hang (a magyar hangok előre kerülnek)</label><select id="voiceSelect"><option value="">Automatikus hang</option></select></div>
-        <div><label for="pitch">Hangmagasság: <span id="pitchValue">1.00</span></label><input id="pitch" type="range" min="0.8" max="1.2" step="0.05" value="1"></div>
-        <div><label for="rate">Sebesség: <span id="rateValue">0.95</span></label><input id="rate" type="range" min="0.75" max="1.2" step="0.05" value="0.95"></div>
-        <div><label for="volume">Hangosság: <span id="volumeValue">100%</span></label><input id="volume" type="range" min="0" max="1" step="0.05" value="1"></div>
-      </div>
-      <p class="muted" id="voiceStatus" aria-live="polite"></p>
-      <button class="primary" id="sing">FELOLVASÁS INDÍTÁSA</button>
-      <button id="voiceTest" style="width:100%;margin-top:8px">Hang kipróbálása</button>
-      <button id="singStop" style="width:100%;margin-top:8px" disabled>Leállítás</button>
-      <div id="lyricLines"></div>
-      <p class="muted">A legtermészetesebb hang a készüléktől függ. Androidon a Beállítások → Szövegfelolvasás menüben telepítsd a magyar hangadatokat, majd válaszd ki itt a magyar hangot.</p>
-    </div>
-    <div class="panel">
-      <h3 class="gold">🎶 AI-dal készítése Suno-val</h3>
-      <p class="muted">A Suno valódi dallamot és énekhangot készít. Másold át külön a dalszöveget és a stílust, generáld le a dalt, majd töltsd le MP3-ként. A Suno ingyenes kerete fiókhoz kötött, és változhat.</p>
-      <label for="sunoTitle">Dal címe</label>
-      <input id="sunoTitle" placeholder="Például: Törött szív">
-      <label for="sunoStyle">Zenei stílus / hangulat</label>
-      <textarea id="sunoStyle" rows="3" placeholder="Például: magyar pop, érzelmes női ének, zongora, közepes tempó">Magyar pop, érzelmes ének, zongora, közepes tempó</textarea>
+      <h3 class="gold">✍️ Dalszöveg írása</h3>
+      <p class="muted">Írd meg vagy illeszd be a szöveget soronként. A részeket jelölheted például így: [Vers], [Refrén], [Híd].</p>
+      <label for="draftLyrics">Dalszöveg</label>
+      <textarea id="draftLyrics" rows="12" placeholder="[Vers 1]&#10;Írd ide a dalszöveg sorait...&#10;&#10;[Refrén]&#10;Ide jöhet a refrén"></textarea>
+      <button id="insertLyricStructure" type="button">Szerkezeti minta beszúrása</button>
+      <label for="draftStyle">Stílusok</label>
+      <textarea id="draftStyle" rows="4" placeholder="Például: magyar pop, zongora, közepes tempó, érzelmes ének">Magyar pop, érzelmes ének, zongora, közepes tempó</textarea>
+      <label for="draftTitle">Dal címe</label>
+      <input id="draftTitle" placeholder="Például: Törött szív">
+      <p class="muted" id="draftStatus" role="status" aria-live="polite">A vázlat automatikusan mentődik ezen az eszközön.</p>
+      <p class="muted">A szöveget, címet és stílust külön másolhatod a Suno megfelelő mezőibe. Az énekelt dal elkészítését a Suno végzi; az ingyenes kerete változhat.</p>
       <div class="grid">
         <button id="copySunoLyrics">Dalszöveg másolása</button>
-        <button id="copySunoTitle">Cím másolása</button>
         <button id="copySunoStyle">Stílus másolása</button>
+        <button id="copySunoTitle">Cím másolása</button>
       </div>
       <a class="sunoLink" href="https://suno.com/create" target="_blank" rel="noopener noreferrer">Suno megnyitása</a>
-      <p class="muted" id="sunoStatus" aria-live="polite">A Sunóban válaszd a Custom módot, és illeszd a szöveget a Lyrics, a stílust a Style mezőbe. Letöltés után a Feltöltés menüben add hozzá az MP3-at.</p>
+      <p class="muted" id="sunoStatus" aria-live="polite">A Sunóban válaszd a dalok létrehozását, illeszd be a dalszöveget, a stílust és a címet. Letöltés után a Feltöltés menüben add hozzá az MP3-at.</p>
     </div>
     <div class="panel">
       <h3 class="gold">🎬 Énekes videó készítése képből</h3>
@@ -147,8 +132,8 @@
   </section>
   <section id="about" class="hidden">
     <div class="panel">
-      <h3 class="gold">BLUE REAPER MUSIC</h3><p>Ingyenes PWA zenelejátszó és hangos dalszöveg-felolvasó.</p>
-      <p class="muted">A zenék helyben, a böngésző IndexedDB tárhelyén tárolódnak. A felolvasó a készülék beépített Speech Synthesis hangját használja.</p>
+      <h3 class="gold">BLUE REAPER MUSIC</h3><p>Ingyenes PWA zenelejátszó és dalszöveg-szerkesztő.</p>
+      <p class="muted">A zenék helyben, a böngésző IndexedDB tárhelyén tárolódnak. A dalszöveget, stílust és címet a Dalírás fülön készítheted elő a Suno számára.</p>
       <button id="install" class="hidden">Telepítés a készülékre</button>
     </div>
   </section>
@@ -185,7 +170,7 @@ async function save(s){if(!db)return;await new Promise((resolve,reject)=>{const 
 async function removeSong(id){await new Promise((resolve,reject)=>{const tx=db.transaction('songs','readwrite');tx.objectStore('songs').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)});songs=songs.filter(s=>s.id!==id);render()}
 
 function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function card(s){return `<div class="track"><div class="cover">${s.cover?`<img src="${s.cover}">`:'♫'}</div><div class="meta"><b>${esc(s.title)}</b><small>${esc(s.genre)} · BLUE REAPER</small></div><div class="actions"><button data-play="${s.id}" title="Lejátszás">▶</button><button data-download="${s.id}" title="Dal letöltése">⬇</button><button data-edit="${s.id}" title="Cím szerkesztése">✎</button><button data-fav="${s.id}" title="Kedvenc">${favorites.has(s.id)?'♥':'♡'}</button><button data-list="${s.id}" title="Lejátszási lista">＋</button><button data-sing="${s.id}" title="Dalszöveg felolvasása">🔊</button><button data-delete="${s.id}" title="Törlés">×</button></div></div>`}
+function card(s){return `<div class="track"><div class="cover">${s.cover?`<img src="${s.cover}">`:'♫'}</div><div class="meta"><b>${esc(s.title)}</b><small>${esc(s.genre)} · BLUE REAPER</small></div><div class="actions"><button data-play="${s.id}" title="Lejátszás">▶</button><button data-download="${s.id}" title="Dal letöltése">⬇</button><button data-edit="${s.id}" title="Cím szerkesztése">✎</button><button data-fav="${s.id}" title="Kedvenc">${favorites.has(s.id)?'♥':'♡'}</button><button data-list="${s.id}" title="Lejátszási lista">＋</button><button data-write="${s.id}" title="Dalszöveg megnyitása">✍</button><button data-delete="${s.id}" title="Törlés">×</button></div></div>`}
 function render(){
   const q=$('search').value.toLowerCase();
   const filtered=songs.filter(s=>(filter==='Összes'||s.genre===filter)&&(s.title+' '+s.genre).toLowerCase().includes(q));
@@ -231,86 +216,18 @@ async function editSongTitle(id){
 }
 async function playSong(id){const s=songs.find(x=>x.id===id);if(!s)return;current=s;audio.src=await songURL(s);await audio.play().catch(()=>{});$('nowtitle').textContent=s.title;$('nowgenre').textContent=s.genre+' · BLUE REAPER';$('play').textContent='Ⅱ'}
 document.addEventListener('click',async e=>{
-  const tab=e.target.closest('[data-tab]');if(tab){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===tab));['home','library','singer','owner','about'].forEach(id=>$(id).classList.toggle('hidden',id!==tab.dataset.tab))}
+  const tab=e.target.closest('[data-tab]');if(tab){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===tab));['home','library','songwriting','owner','about'].forEach(id=>$(id).classList.toggle('hidden',id!==tab.dataset.tab))}
   const g=e.target.closest('[data-genre]');if(g){filter=g.dataset.genre;render()}
   const p=e.target.closest('[data-play]');if(p)playSong(p.dataset.play);
   const f=e.target.closest('[data-fav]');if(f){const id=f.dataset.fav;favorites.has(id)?favorites.delete(id):favorites.add(id);const s=songs.find(x=>x.id===id);if(s){s.fav=favorites.has(id);await save(s)}render()}
   const l=e.target.closest('[data-list]');if(l){const id=l.dataset.list;playlist.has(id)?playlist.delete(id):playlist.add(id);const s=songs.find(x=>x.id===id);if(s){s.listed=playlist.has(id);await save(s)}render()}
   const dl=e.target.closest('[data-download]');if(dl)downloadSong(dl.dataset.download);
   const ed=e.target.closest('[data-edit]');if(ed)editSongTitle(ed.dataset.edit);
-  const sg=e.target.closest('[data-sing]');if(sg){const s=songs.find(x=>x.id===sg.dataset.sing);if(s){$('singerLyrics').value=s.lyrics||'';$('sunoTitle').value=s.title;$('sunoStyle').value=s.style||$('sunoStyle').value;activateSinger();renderSingerLines();document.querySelector('[data-tab="singer"]').click()}}
+  const write=e.target.closest('[data-write]');if(write){const s=songs.find(x=>x.id===write.dataset.write);if(s){$('draftLyrics').value=s.lyrics||'';$('draftTitle').value=s.title;$('draftStyle').value=s.style||$('draftStyle').value;saveSongDraft();document.querySelector('[data-tab="songwriting"]').click()}}
   const del=e.target.closest('[data-delete]');if(del){if(confirm('Biztosan törlöd ezt a dalt?'))removeSong(del.dataset.delete)}
 });
-function activateSinger(){['home','library','singer','owner','about'].forEach(id=>$(id).classList.toggle('hidden',id!=='singer'));document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='singer'))}
 $('search').addEventListener('input',render);
 
-function rankedVoices(){
-  return speechSynthesis.getVoices().sort((a,b)=>{
-    const score=v=>(/^hu\b/i.test(v.lang)?100:0)+(/natural|neural|premium|enhanced/i.test(v.name)?20:0)+(v.localService?2:0);
-    return score(b)-score(a);
-  });
-}
-async function loadVoiceList(){
-  const voices=rankedVoices(),select=$('voiceSelect'),previous=select.dataset.voiceUri;
-  select.innerHTML='<option value="">Automatikus hang</option>'+voices.map((v,i)=>`<option value="${i}">${/^hu\b/i.test(v.lang)?'★ ':''}${esc(v.name)} (${esc(v.lang)})</option>`).join('');
-  const previousIndex=voices.findIndex(v=>v.voiceURI===previous);
-  const preferredIndex=voices.findIndex(v=>/^hu\b/i.test(v.lang));
-  if(previousIndex>=0)select.value=String(previousIndex);
-  else if(preferredIndex>=0)select.value=String(preferredIndex);
-  select.dataset.voiceUri=voices[Number(select.value)]?.voiceURI||'';
-  $('voiceStatus').textContent=!voices.length
-    ?'Nem található telepített hang. Telepíts beszédhangot a készülék beállításaiban, majd nyisd meg újra az alkalmazást.'
-    :preferredIndex>=0
-      ?'Magyar hang elérhető; a hangválasztóban ★ jelöli.'
-      :'Nincs magyar hang telepítve; a készülék alapértelmezett hangját használja.';
-}
-if('speechSynthesis' in window){loadVoiceList();speechSynthesis.onvoiceschanged=loadVoiceList}
-function selectedVoice(voices=rankedVoices()){
-  const value=$('voiceSelect').value;
-  return value!==''?voices[Number(value)]||null:voices.find(v=>/^hu\b/i.test(v.lang))||null;
-}
-$('voiceSelect').addEventListener('change',()=>{
-  const voice=selectedVoice();
-  $('voiceSelect').dataset.voiceUri=voice?.voiceURI||'';
-  $('voiceStatus').textContent=voice?'Kiválasztott hang: '+voice.name+' ('+voice.lang+')':'A készülék alapértelmezett hangját használja.';
-});
-function singerLines(){return $('singerLyrics').value.split(/\n+/).map(s=>s.trim()).filter(Boolean)}
-function renderSingerLines(){const lines=singerLines();$('lyricLines').innerHTML=lines.length?lines.map((l,i)=>`<div data-line="${i}">${esc(l)}</div>`).join(''):'<p class="muted">A szövegsorok itt követhetők éneklés közben.</p>'}
-$('singerLyrics').addEventListener('input',renderSingerLines);
-['pitch','rate','volume'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='pitch')$('pitchValue').textContent=Number($('pitch').value).toFixed(2);if(id==='rate')$('rateValue').textContent=Number($('rate').value).toFixed(2);if(id==='volume')$('volumeValue').textContent=Math.round($('volume').value*100)+'%'}));
-function stopSinging(){speechSynthesis.cancel();$('sing').disabled=false;$('singStop').disabled=true;document.querySelectorAll('[data-line]').forEach(x=>x.classList.remove('active-line'))}
-$('sing').onclick=()=>{
-  const text=$('singerLyrics').value.trim();
-  if(!text){$('lyricLines').innerHTML='<p class="muted">Előbb írd be vagy töltsd be a dalszöveget.</p>';return}
-  if(!('speechSynthesis' in window)){alert('A böngésződ nem támogatja a beszédszintézist. Próbáld Chrome vagy Edge böngészővel.');return}
-  speechSynthesis.cancel();renderSingerLines();
-  const lines=singerLines(),normalizedText=lines.join('\n'),voice=selectedVoice();
-  $('sing').disabled=true;$('singStop').disabled=false;
-  const u=new SpeechSynthesisUtterance(normalizedText);
-  if(voice)u.voice=voice;
-  u.rate=Number($('rate').value);u.pitch=Number($('pitch').value);u.volume=Number($('volume').value);
-  u.lang=voice?.lang||'hu-HU';
-  const highlightLine=i=>{
-    document.querySelectorAll('[data-line]').forEach(x=>x.classList.remove('active-line'));
-    const el=document.querySelector(`[data-line="${i}"]`);
-    if(el){el.classList.add('active-line');el.scrollIntoView({block:'nearest',behavior:'smooth'})}
-  };
-  u.onstart=()=>highlightLine(0);
-  u.onboundary=e=>{if(e.name==='word'){const line=(normalizedText.slice(0,e.charIndex).match(/\n/g)||[]).length;highlightLine(Math.min(line,lines.length-1))}};
-  u.onend=()=>{$('sing').disabled=false;$('singStop').disabled=true};
-  u.onerror=()=>{$('sing').disabled=false;$('singStop').disabled=true};
-  speechSynthesis.speak(u);
-};
-$('voiceTest').onclick=()=>{
-  if(!('speechSynthesis' in window))return;
-  stopSinging();
-  const voice=selectedVoice();
-  const sample=new SpeechSynthesisUtterance('Szia! Ez a kiválasztott hang. A legtermészetesebb hang a készülékeden érhető el.');
-  if(voice)sample.voice=voice;
-  sample.lang=voice?.lang||'hu-HU';sample.rate=Number($('rate').value);sample.pitch=Number($('pitch').value);
-  speechSynthesis.speak(sample);
-};
-$('singStop').onclick=stopSinging;
 async function copyText(text){
   if(navigator.clipboard?.writeText&&window.isSecureContext){
     try{await navigator.clipboard.writeText(text);return}catch(e){}
@@ -327,9 +244,34 @@ async function copyForSuno(inputId,label){
   try{$('sunoStatus').textContent=label+' másolása…';await copyText(text);$('sunoStatus').textContent=label+' a vágólapra másolva. Illeszd be a Suno megfelelő mezőjébe.'}
   catch(error){$('sunoStatus').textContent='Nem sikerült másolni: '+error.message+' Jelöld ki és másold ki kézzel a mező tartalmát.'}
 }
-$('copySunoLyrics').onclick=()=>copyForSuno('singerLyrics','A dalszöveg');
-$('copySunoTitle').onclick=()=>copyForSuno('sunoTitle','A dalcím');
-$('copySunoStyle').onclick=()=>copyForSuno('sunoStyle','A stílusleírás');
+const DRAFT_KEY='brm-song-draft-v1';
+function saveSongDraft(){
+  try{
+    localStorage.setItem(DRAFT_KEY,JSON.stringify({lyrics:$('draftLyrics').value,style:$('draftStyle').value,title:$('draftTitle').value}));
+    $('draftStatus').textContent='A vázlat elmentve ezen az eszközön.';
+  }catch(error){$('draftStatus').textContent='Nem sikerült elmenteni a vázlatot: '+error.message}
+}
+function loadSongDraft(){
+  try{
+    const draft=JSON.parse(localStorage.getItem(DRAFT_KEY)||'{}');
+    if(typeof draft.lyrics==='string')$('draftLyrics').value=draft.lyrics;
+    if(typeof draft.style==='string')$('draftStyle').value=draft.style;
+    if(typeof draft.title==='string')$('draftTitle').value=draft.title;
+  }catch(error){$('draftStatus').textContent='Nem sikerült betölteni a korábbi vázlatot: '+error.message}
+}
+$('draftLyrics').addEventListener('input',saveSongDraft);
+$('draftStyle').addEventListener('input',saveSongDraft);
+$('draftTitle').addEventListener('input',saveSongDraft);
+$('copySunoLyrics').onclick=()=>copyForSuno('draftLyrics','A dalszöveg');
+$('copySunoTitle').onclick=()=>copyForSuno('draftTitle','A dalcím');
+$('copySunoStyle').onclick=()=>copyForSuno('draftStyle','A stílusleírás');
+$('insertLyricStructure').onclick=()=>{
+  const lyrics=$('draftLyrics'),structure='[Vers 1]\n\n[Refrén]\n\n[Vers 2]\n\n[Refrén]\n\n[Híd]\n\n[Refrén]';
+  lyrics.value=lyrics.value.trim()?lyrics.value.trimEnd()+'\n\n'+structure:structure;
+  lyrics.focus();
+  lyrics.setSelectionRange(lyrics.value.length,lyrics.value.length);
+  saveSongDraft();
+};
 $('videoApiUrl').value=localStorage.getItem('brm_video_api')||'';
 $('videoAccessCode').value=sessionStorage.getItem('brm_video_access_code')||'';
 $('videoApiUrl').addEventListener('change',()=>localStorage.setItem('brm_video_api',$('videoApiUrl').value.trim().replace(/\/+$/,'')));
@@ -395,7 +337,7 @@ $('generateVideo').onclick=async()=>{
 };
 
 $('add').onclick=async()=>{
-  const title=$('title').value.trim()||$('sunoTitle').value.trim(),style=$('style').value.trim()||$('sunoStyle').value.trim(),file=$('audio').files[0],genre=$('genre').value;
+  const title=$('title').value.trim()||$('draftTitle').value.trim(),style=$('style').value.trim()||$('draftStyle').value.trim(),file=$('audio').files[0],genre=$('genre').value;
   if(!title||!file){$('notice').textContent='Adj meg dalcímet és válassz hangfájlt.';return}
   if(songs.length>=50){$('notice').textContent='A demóban elérted az 50 dalos keretet.';return}
   let cover='';
@@ -410,7 +352,7 @@ audio.addEventListener('timeupdate',()=>{if(audio.duration)$('progress').value=a
 $('progress').oninput=e=>{if(audio.duration)audio.currentTime=audio.duration*e.target.value/100};
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('install').classList.remove('hidden')});
 $('install').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('install').classList.add('hidden')}};
-renderSingerLines();
+loadSongDraft();
 load();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>

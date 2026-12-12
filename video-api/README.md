@@ -12,7 +12,7 @@ This Worker keeps the fal.ai key off the public GitHub Pages app. It uploads the
    - `FAL_KEY`
    - `BRM_VIDEO_ACCESS_CODE` (a long random password of your choice)
 4. Open **Actions → Deploy private video API → Run workflow**.
-5. After deployment, copy the Worker URL shown in the job log. In the app's **Hangfelolvasó → Énekes videó készítése képből** panel, enter that URL and the same `BRM_VIDEO_ACCESS_CODE`.
+5. After deployment, copy the Worker URL shown in the job log. In the app's **Dalírás → Énekes videó készítése képből** panel, enter that URL and the same `BRM_VIDEO_ACCESS_CODE`.
 
 Never put `FAL_KEY` in the website or send it in chat. The Worker accepts requests only from the GitHub Pages origin, requires the access code, and limits image/audio upload sizes. Image and audio files are sent to fal.ai for processing. Only use images and songs you have permission to use.
 
