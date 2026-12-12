@@ -1,20 +1,20 @@
 # BLUE REAPER MUSIC
 
-Telepíthető PWA zenelejátszó és dalszöveg-szerkesztő, Suno-integrációval.
+Telepíthető PWA zenelejátszó, dalszöveg-szerkesztő és appon belüli AI-dal- és videógenerálás.
 
 ## Funkciók
 - MP3/WAV/M4A fájlok tartós tárolása az eszközön
 - dalletöltés, cím szerkesztése, keresés, műfajszűrés, kedvencek és lejátszási lista
-- dalszöveg, dalcím és stílus előkészítése Suno-generáláshoz
 - dalszöveg írása, szerkezeti minta beszúrása, dalcím és zenei stílus megadása
-- dalszöveg, cím és stílus külön másolása a Suno megfelelő mezőibe
+- egy fotóból énekes videó készítése a megadott dalszöveghez és stílushoz
+- a kész énekelt dal automatikus mentése a helyi zenetárba
 - GitHub Pages telepítés és PWA kezdőképernyős használat
 
-Írd meg a dalszöveget a **Dalírás** fülön, add meg a stílust és a címet, majd másold át őket a [Suno](https://suno.com/create) megfelelő mezőibe. A Suno készíti el az énekelt dalt; az ingyenes kerete fiókhoz kötött és változhat. Töltsd le a kész MP3-at, és add hozzá a Feltöltés menüben.
+Írd meg a dalszöveget a **Dalírás** fülön, add meg a címet és stílust, válassz egy fotót, majd indítsd el az énekelt dal és videó generálását egy lépésben. A dal és a videó fal.ai szolgáltatón készül; használatához Cloudflare Worker és fal.ai API-kulcs kell, a generálás díjas.
 
-A könyvtár dalai letölthetők, és a címük szerkeszthető. Képből, teljes dalhanggal énekes videó a fal.ai OmniHuman v2 modelljével készíthető a Dalírás fülön. Ehhez külön Cloudflare Worker és fal.ai kulcs kell; a videógenerálás díjas lehet. Beállítás: [video-api/README.md](video-api/README.md).
+A könyvtár dalai letölthetők, és a címük szerkeszthető. Beállítás: [video-api/README.md](video-api/README.md).
 
-A könyvtár zenéi és borítói az eszköz IndexedDB tárhelyén maradnak. Videógeneráláskor a kiválasztott kép és dalhang elküldésre kerül a fal.ai-nak.
+A könyvtár zenéi és borítói az eszköz IndexedDB tárhelyén maradnak. Generáláskor a dalszöveg, a cím, a stílus, a fotó és a létrehozott hang feldolgozásra kerül a fal.ai-nál. Csak olyan fotót és dalszöveget használj, amelyhez jogod van.
 
 ## Google-kereső
 

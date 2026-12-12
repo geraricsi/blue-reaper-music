@@ -1,4 +1,4 @@
-name: Deploy private video API
+name: Deploy private song and video API
 
 on:
   workflow_dispatch:

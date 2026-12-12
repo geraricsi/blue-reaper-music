@@ -1,8 +1,11 @@
 const MODEL = 'bytedance/omnihuman/v2';
+const MUSIC_MODEL = 'fal-ai/ace-step-1.5';
 const FAL_QUEUE = 'https://queue.fal.run';
 const FAL_STORAGE = 'https://rest.alpha.fal.ai';
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 60 * 1024 * 1024;
+const MAX_SONG_REQUEST_BYTES = 64 * 1024;
+const VIDEO_PROMPT = 'The person sings naturally to the song and moves gently with its rhythm. Preserve the face, clothing, and overall appearance from the photo.';
 
 function cors(origin, env) {
   if (!origin || origin !== env.ALLOWED_ORIGIN) return null;
@@ -38,10 +41,10 @@ async function falJson(url, init, key) {
   const text = await response.text();
   let data;
   try { data = JSON.parse(text); }
-  catch { throw new Error(`A videószolgáltató érvénytelen választ adott (${response.status}).`); }
+  catch { throw new Error(`A fal.ai szolgáltatás érvénytelen választ adott (${response.status}).`); }
   if (!response.ok) {
     const detail = typeof data.detail === 'string' ? data.detail : `HTTP ${response.status}`;
-    throw new Error(`A videószolgáltató hibát jelzett: ${detail.slice(0, 300)}`);
+    throw new Error(`A fal.ai szolgáltatás hibát jelzett: ${detail.slice(0, 300)}`);
   }
   return data;
 }
@@ -85,9 +88,86 @@ export default {
     const expectedCode = env.APP_ACCESS_CODE || '';
     const suppliedCode = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     if (!equalSecret(suppliedCode, expectedCode)) return json({ error: 'Hibás hozzáférési kód.' }, 401, corsHeaders);
-    if (!env.FAL_KEY) return json({ error: 'A szerver videómodell-kulcsa nincs beállítva.' }, 503, corsHeaders);
+    if (!env.FAL_KEY) return json({ error: 'A szerver AI-modell kulcsa nincs beállítva.' }, 503, corsHeaders);
 
     const url = new URL(request.url);
+    if (url.pathname === '/api/song' && request.method === 'POST') {
+      try {
+        const requestBytes = Number(request.headers.get('Content-Length') || 0);
+        if (requestBytes > MAX_SONG_REQUEST_BYTES) return json({ error: 'A dal adatai túl nagyok.' }, 413, corsHeaders);
+        const rawBody = await request.text();
+        if (new TextEncoder().encode(rawBody).byteLength > MAX_SONG_REQUEST_BYTES) return json({ error: 'A dal adatai túl nagyok.' }, 413, corsHeaders);
+        let body;
+        try { body = JSON.parse(rawBody); }
+        catch { return json({ error: 'A dal adatai nem érvényes JSON-formátumúak.' }, 400, corsHeaders); }
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: 'A dal adatai nem megfelelő formátumúak.' }, 400, corsHeaders);
+        const title = String(body.title || '').trim();
+        const lyrics = String(body.lyrics || '').trim();
+        const style = String(body.style || '').trim();
+        if (!title || !lyrics || !style) return json({ error: 'A dalcím, dalszöveg és stílus megadása kötelező.' }, 400, corsHeaders);
+        if (title.length > 100 || lyrics.length > 12000 || style.length > 500) return json({ error: 'Túllépted a dalcím, dalszöveg vagy stílus megengedett hosszát.' }, 400, corsHeaders);
+        if (body.consent !== true) return json({ error: 'A külső AI-feldolgozás jóváhagyása szükséges.' }, 400, corsHeaders);
+
+        const submitted = await falJson(`${FAL_QUEUE}/${MUSIC_MODEL}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            prompt: `${style}, song title: ${title}`,
+            lyrics,
+            duration: 180,
+            num_outputs: 1,
+            thinking: false
+          })
+        }, env.FAL_KEY);
+        if (!/^[A-Za-z0-9_-]{1,120}$/.test(String(submitted.request_id || ''))) throw new Error('A zenei modell nem adott vissza feladatazonosítót.');
+        return json({ jobId: submitted.request_id }, 202, corsHeaders);
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : 'Nem sikerült elindítani a dalgenerálást.' }, 502, corsHeaders);
+      }
+    }
+
+    if (url.pathname === '/api/song/status' && request.method === 'GET') {
+      try {
+        const jobId = url.searchParams.get('jobId') || '';
+        if (!/^[A-Za-z0-9_-]{1,120}$/.test(jobId)) return json({ error: 'Érvénytelen dalfeladat-azonosító.' }, 400, corsHeaders);
+        const state = await falJson(`${FAL_QUEUE}/${MUSIC_MODEL}/requests/${encodeURIComponent(jobId)}/status`, { method: 'GET' }, env.FAL_KEY);
+        if (state.status === 'FAILED' || state.status === 'CANCELLED') return json({ status: 'FAILED', error: String(state.error || 'A zenei modell nem tudta elkészíteni a dalt.').slice(0, 300) }, 200, corsHeaders);
+        return json({ status: state.status }, 200, corsHeaders);
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : 'Nem sikerült lekérdezni a dal állapotát.' }, 502, corsHeaders);
+      }
+    }
+
+    if (url.pathname === '/api/song/audio' && request.method === 'GET') {
+      try {
+        const jobId = url.searchParams.get('jobId') || '';
+        if (!/^[A-Za-z0-9_-]{1,120}$/.test(jobId)) return json({ error: 'Érvénytelen dalfeladat-azonosító.' }, 400, corsHeaders);
+        const state = await falJson(`${FAL_QUEUE}/${MUSIC_MODEL}/requests/${encodeURIComponent(jobId)}/status`, { method: 'GET' }, env.FAL_KEY);
+        if (state.status !== 'COMPLETED') return json({ error: 'A dal még nem készült el.' }, 409, corsHeaders);
+        const result = await falJson(`${FAL_QUEUE}/${MUSIC_MODEL}/requests/${encodeURIComponent(jobId)}`, { method: 'GET' }, env.FAL_KEY);
+        const file = result.audios?.[0]?.audio || result.audio;
+        if (!file?.url) throw new Error('A zenei modell nem adott vissza hangfájlt.');
+        const audioUrl = new URL(file.url);
+        if (audioUrl.protocol !== 'https:' || !/(^|\.)fal\.media$/i.test(audioUrl.hostname) || audioUrl.username || audioUrl.password || audioUrl.port) {
+          throw new Error('A zenei modell nem biztonságos hangfájl-címet adott.');
+        }
+        const audioResponse = await fetch(audioUrl.href, { redirect: 'error' });
+        if (!audioResponse.ok) throw new Error(`A generált hang letöltése sikertelen (${audioResponse.status}).`);
+        const contentLength = Number(audioResponse.headers.get('Content-Length') || 0);
+        if (contentLength > MAX_AUDIO_BYTES) return json({ error: 'A generált hangfájl túl nagy.' }, 413, corsHeaders);
+        const contentType = file.content_type || audioResponse.headers.get('Content-Type') || '';
+        if (!contentType.startsWith('audio/')) throw new Error('A zenei modell érvénytelen hangfájl-formátumot adott.');
+        const audio = await audioResponse.arrayBuffer();
+        if (audio.byteLength > MAX_AUDIO_BYTES) return json({ error: 'A generált hangfájl túl nagy.' }, 413, corsHeaders);
+        return new Response(audio, {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': contentType, 'Cache-Control': 'no-store' }
+        });
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : 'Nem sikerült letölteni a generált dalt.' }, 502, corsHeaders);
+      }
+    }
+
     if (url.pathname === '/api/video' && request.method === 'POST') {
       try {
         const requestBytes = Number(request.headers.get('Content-Length') || 0);
@@ -95,13 +175,11 @@ export default {
         const form = await request.formData();
         const image = form.get('image');
         const audio = form.get('audio');
-        const prompt = String(form.get('prompt') || '').trim();
         const duration = Number(form.get('durationSeconds'));
         if (!(image instanceof File) || !(audio instanceof File)) return json({ error: 'Kép és hangfájl megadása kötelező.' }, 400, corsHeaders);
         if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type)) return json({ error: 'A kép formátuma legyen JPG, PNG vagy WebP.' }, 415, corsHeaders);
         if (!audio.type.startsWith('audio/')) return json({ error: 'A hangfájl formátuma nem támogatott.' }, 415, corsHeaders);
         if (image.size > MAX_IMAGE_BYTES || audio.size > MAX_AUDIO_BYTES) return json({ error: 'A kép legfeljebb 20 MB, a dal legfeljebb 60 MB lehet.' }, 413, corsHeaders);
-        if (!prompt || prompt.length > 1500) return json({ error: 'Adj meg legfeljebb 1500 karakteres mozgásleírást.' }, 400, corsHeaders);
         if (!Number.isInteger(duration) || duration < 4 || duration > 300) return json({ error: 'A dal hossza 4 másodperc és 5 perc közé essen.' }, 400, corsHeaders);
         if (form.get('consent') !== 'true') return json({ error: 'A kép- és hanghasználati jogosultság megerősítése szükséges.' }, 400, corsHeaders);
 
@@ -109,7 +187,7 @@ export default {
         const submitted = await falJson(`${FAL_QUEUE}/${MODEL}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image_url: imageUrl, audio_url: audioUrl, prompt, resolution: '720p' })
+          body: JSON.stringify({ image_url: imageUrl, audio_url: audioUrl, prompt: VIDEO_PROMPT, resolution: '720p' })
         }, env.FAL_KEY);
         if (!submitted.request_id || !submitted.status_url || !submitted.response_url) throw new Error('A videómodell nem adott vissza feladat-azonosítót.');
         queueUrl(submitted.status_url, submitted.request_id, '/status');
