@@ -4,6 +4,7 @@ const FAL_QUEUE = 'https://queue.fal.run';
 const FAL_STORAGE = 'https://rest.alpha.fal.ai';
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 60 * 1024 * 1024;
+const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
 const MAX_SONG_REQUEST_BYTES = 64 * 1024;
 const VIDEO_PROMPT = 'The person sings naturally to the song and moves gently with its rhythm. Preserve the face, clothing, and overall appearance from the photo.';
 
@@ -214,10 +215,49 @@ export default {
         const result = await falJson(responseUrl, { method: 'GET' }, env.FAL_KEY);
         if (!result.video?.url) throw new Error('A videómodell nem adott vissza videót.');
         const videoUrl = new URL(result.video.url);
-        if (videoUrl.protocol !== 'https:' || !/(^|\.)fal\.media$/i.test(videoUrl.hostname)) throw new Error('A videómodell nem biztonságos kimeneti címet adott.');
+        if (videoUrl.protocol !== 'https:' || !/(^|\.)fal\.media$/i.test(videoUrl.hostname) || videoUrl.username || videoUrl.password || videoUrl.port) throw new Error('A videómodell nem biztonságos kimeneti címet adott.');
         return json({ status: 'COMPLETED', videoUrl: videoUrl.href }, 200, corsHeaders);
       } catch (error) {
         return json({ error: error instanceof Error ? error.message : 'Nem sikerült lekérdezni a videó állapotát.' }, 502, corsHeaders);
+      }
+    }
+
+    if (url.pathname === '/api/video/download' && request.method === 'GET') {
+      try {
+        const jobId = url.searchParams.get('jobId') || '';
+        if (!/^[A-Za-z0-9_-]{1,120}$/.test(jobId)) return json({ error: 'Érvénytelen videófeladat-azonosító.' }, 400, corsHeaders);
+        const result = await falJson(`${FAL_QUEUE}/${MODEL}/requests/${encodeURIComponent(jobId)}`, { method: 'GET' }, env.FAL_KEY);
+        if (!result.video?.url) throw new Error('A videómodell nem adott vissza videót.');
+        const videoUrl = new URL(result.video.url);
+        if (videoUrl.protocol !== 'https:' || !/(^|\.)fal\.media$/i.test(videoUrl.hostname) || videoUrl.username || videoUrl.password || videoUrl.port) {
+          throw new Error('A videómodell nem biztonságos videófájl-címet adott.');
+        }
+        const videoResponse = await fetch(videoUrl.href, { redirect: 'error' });
+        if (!videoResponse.ok) throw new Error(`A videófájl letöltése sikertelen (${videoResponse.status}).`);
+        const contentLength = Number(videoResponse.headers.get('Content-Length') || 0);
+        if (contentLength > MAX_VIDEO_BYTES) return json({ error: 'A videófájl meghaladja a 500 MB-os letöltési korlátot.' }, 413, corsHeaders);
+        const contentType = videoResponse.headers.get('Content-Type') || '';
+        if (!videoResponse.body || !/^video\/mp4(?:;|$)/i.test(contentType)) throw new Error('A videószolgáltatás nem MP4-fájlt adott vissza.');
+        let streamedBytes = 0;
+        const limitedBody = videoResponse.body.pipeThrough(new TransformStream({
+          transform(chunk, controller) {
+            streamedBytes += chunk.byteLength;
+            if (streamedBytes > MAX_VIDEO_BYTES) throw new Error('A videófájl meghaladja az 500 MB-os letöltési korlátot.');
+            controller.enqueue(chunk);
+          }
+        }));
+        return new Response(limitedBody, {
+          status: 200,
+          headers: {
+            ...corsHeaders,
+            'Content-Type': contentType,
+            'Content-Disposition': 'attachment; filename="blue-reaper-video.mp4"',
+            'Cache-Control': 'no-store',
+            ...(contentLength ? { 'Content-Length': String(contentLength) } : {})
+          }
+        });
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : 'Nem sikerült letölteni a videót.' }, 502, corsHeaders);
       }
     }
 

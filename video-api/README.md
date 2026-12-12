@@ -1,6 +1,6 @@
 # Secure song and video API setup
 
-This Worker keeps the fal.ai key off the public GitHub Pages app. A single app request sends the lyrics, title, style, and one photo. The Worker generates a sung track with ACE-Step 1.5, then uploads the photo and generated audio to fal.ai and queues an OmniHuman v2 singing video.
+This Worker keeps the fal.ai key off the public GitHub Pages app. A single app request sends the lyrics, title, style, and one photo. The Worker generates a sung track with ACE-Step 1.5, then uploads the photo and generated audio to fal.ai and queues an OmniHuman v2 singing video. The app downloads the generated MP3 and streams the MP4 through the Worker for an in-app download button.
 
 ## Required accounts and secrets
 
