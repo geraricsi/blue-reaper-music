@@ -30,6 +30,7 @@
     label{color:var(--gold);font-size:13px}#notice{color:#d6ad55;font-size:13px;min-height:20px}
     .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.grid>div{min-width:0}
     .sunoLink{display:block;text-align:center;text-decoration:none;border:1px solid #80632d;background:var(--gold);color:#16120a;font-weight:700;border-radius:12px;padding:12px;margin-top:10px}
+    .videoResult video{width:100%;margin-top:10px;border-radius:12px;background:#000}.videoResult a{color:var(--gold)}
     #appNotice{color:#d6ad55;font-size:13px;min-height:20px}#appNotice:empty{display:none}
     #lyricLines{max-height:270px;overflow:auto;background:#111;border-radius:12px;padding:12px;border:1px solid #302b22}
     #lyricLines div{padding:6px 8px;border-radius:8px;color:#bbb}.active-line{background:#3a301c;color:#fff!important;border-left:3px solid var(--gold)}
@@ -94,6 +95,24 @@
       <a class="sunoLink" href="https://suno.com/create" target="_blank" rel="noopener noreferrer">Suno megnyitása</a>
       <p class="muted" id="sunoStatus" aria-live="polite">A Sunóban válaszd a Custom módot, és illeszd a szöveget a Lyrics, a stílust a Style mezőbe. Letöltés után a Feltöltés menüben add hozzá az MP3-at.</p>
     </div>
+    <div class="panel">
+      <h3 class="gold">🎬 Énekes videó készítése képből</h3>
+      <p class="muted">A kiválasztott dal hangját és a képet egy AI-videómodell használja, hogy az illető énekeljen és mozogjon. Az OmniHuman v2 becsült díja kb. 0,07 USD/másodperc; egy 3 perces dal körülbelül 12,60 USD lehet. Az ár változhat, minden indítás előtt megerősítést kérünk.</p>
+      <label for="videoApiUrl">Saját videó API címe (Cloudflare Worker)</label>
+      <input id="videoApiUrl" type="url" placeholder="https://blue-reaper-video-api.SAJAT.workers.dev">
+      <label for="videoAccessCode">Saját hozzáférési kód</label>
+      <input id="videoAccessCode" type="password" autocomplete="off" placeholder="A Worker APP_ACCESS_CODE titka">
+      <label for="videoSong">Dal (a helyi könyvtárból)</label>
+      <select id="videoSong"><option value="">Előbb tölts fel vagy válassz dalt</option></select>
+      <label for="videoImage">Fénykép</label>
+      <input id="videoImage" type="file" accept="image/jpeg,image/png,image/webp">
+      <label for="videoPrompt">Mozgás és jelenet leírása</label>
+      <textarea id="videoPrompt" rows="3" maxlength="1500" placeholder="Például: természetesen énekel, finoman táncol, a kamera stabil, a kép hangulata maradjon meg.">A személy természetesen énekel és finoman táncoljon a dal ritmusára; őrizze meg a fénykép arcát és ruházatát.</textarea>
+      <label style="display:flex;gap:8px;align-items:flex-start;color:#ddd"><input id="videoConsent" type="checkbox" style="width:auto;margin:2px 0 0">Saját kép vagy engedéllyel használt kép, és jogosult vagyok a dal felhasználására.</label>
+      <button class="primary" id="generateVideo" style="margin-top:10px">ÉNEKES VIDEÓ GENERÁLÁSA</button>
+      <p class="muted" id="videoStatus" role="status" aria-live="polite">A generálás csak a Cloudflare Worker és fal.ai kulcs beállítása után működik. A titkos kulcsot ne írd be ide; ide csak az app saját hozzáférési kódja kerül.</p>
+      <div id="videoResult" class="videoResult"></div>
+    </div>
   </section>
   <section id="owner" class="hidden">
     <div class="panel">
@@ -155,6 +174,9 @@ function render(){
   $('tracks').innerHTML=filtered.length?filtered.map(card).join(''):'<p class="muted">Nincs találat. Tölts fel zenei fájlt a Feltöltés menüből.</p>';
   $('favorites').innerHTML=songs.filter(s=>favorites.has(s.id)).map(card).join('')||'<p class="muted">Még nincs kedvenc dalod.</p>';
   $('playlist').innerHTML=songs.filter(s=>playlist.has(s.id)).map(card).join('')||'<p class="muted">A lejátszási lista még üres.</p>';
+  const videoSong=$('videoSong'),selected=videoSong.value;
+  videoSong.innerHTML=songs.length?songs.map(s=>`<option value="${esc(s.id)}">${esc(s.title)} (${esc(s.genre)})</option>`).join(''):'<option value="">Előbb tölts fel vagy válassz dalt</option>';
+  if(songs.some(s=>s.id===selected))videoSong.value=selected;
   $('genres').innerHTML=['Összes','Rap','Hiphop','Pop','Melankolikus','Egyéb'].map(g=>`<button class="${filter===g?'active':''}" data-genre="${g}">${g}</button>`).join('');
 }
 async function songURL(s){if(s.blob)return URL.createObjectURL(s.blob);return s.src}
@@ -290,6 +312,69 @@ async function copyForSuno(inputId,label){
 $('copySunoLyrics').onclick=()=>copyForSuno('singerLyrics','A dalszöveg');
 $('copySunoTitle').onclick=()=>copyForSuno('sunoTitle','A dalcím');
 $('copySunoStyle').onclick=()=>copyForSuno('sunoStyle','A stílusleírás');
+$('videoApiUrl').value=localStorage.getItem('brm_video_api')||'';
+$('videoAccessCode').value=sessionStorage.getItem('brm_video_access_code')||'';
+$('videoApiUrl').addEventListener('change',()=>localStorage.setItem('brm_video_api',$('videoApiUrl').value.trim().replace(/\/+$/,'')));
+$('videoAccessCode').addEventListener('change',()=>sessionStorage.setItem('brm_video_access_code',$('videoAccessCode').value.trim()));
+function readResponse(response){
+  return response.json().catch(()=>{throw new Error('A videó API érvénytelen választ adott.')}).then(data=>{
+    if(!response.ok)throw new Error(data.error||`Videó API hiba (${response.status}).`);
+    return data;
+  });
+}
+function getAudioDuration(blob){
+  return new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(blob),probe=new Audio();
+    const clean=()=>{URL.revokeObjectURL(url);probe.removeAttribute('src');probe.load()};
+    probe.onloadedmetadata=()=>{const duration=probe.duration;clean();Number.isFinite(duration)?resolve(duration):reject(new Error('Nem sikerült meghatározni a dal hosszát.'))};
+    probe.onerror=()=>{clean();reject(new Error('A kiválasztott dal hossza nem olvasható ki.'))};
+    probe.src=url;
+  });
+}
+async function loadSongBlob(song){
+  if(song.blob instanceof Blob)return song.blob;
+  if(!song.src)throw new Error('Ehhez a dalhoz nincs hangfájl.');
+  const response=await fetch(song.src);
+  if(!response.ok)throw new Error('A kiválasztott dal hangfájlja nem tölthető be.');
+  return response.blob();
+}
+$('generateVideo').onclick=async()=>{
+  const button=$('generateVideo'),api=$('videoApiUrl').value.trim().replace(/\/+$/,''),accessCode=$('videoAccessCode').value.trim();
+  const song=songs.find(s=>s.id===$('videoSong').value),image=$('videoImage').files[0],promptText=$('videoPrompt').value.trim();
+  if(!api||!accessCode){$('videoStatus').textContent='Add meg a Worker API címét és a saját hozzáférési kódodat.';return}
+  if(!song||!image||!promptText){$('videoStatus').textContent='Válassz dalt és képet, majd írd le a kívánt mozgást.';return}
+  if(!$('videoConsent').checked){$('videoStatus').textContent='A videóhoz erősítsd meg, hogy jogosult vagy a kép és a dal használatára.';return}
+  if(!/^https:\/\//i.test(api)&&!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(api)){$('videoStatus').textContent='Az API címének HTTPS-címet kell használnia.';return}
+  button.disabled=true;$('videoResult').replaceChildren();
+  try{
+    const audioBlob=await loadSongBlob(song),duration=await getAudioDuration(audioBlob);
+    if(duration<4||duration>300)throw new Error('Az OmniHuman v2 4 másodperctől legfeljebb 5 percig fogad dalokat.');
+    const estimate=duration*0.07;
+    if(!confirm(`A dal ${Math.ceil(duration)} másodperces. Becsült videódíj: kb. $${estimate.toFixed(2)} (0,07 USD/mp alapján; a szolgáltató aktuális ára eltérhet). Elindítod?`))return;
+    const body=new FormData();
+    body.append('image',image,image.name);body.append('audio',audioBlob,song.fileName||'dal.mp3');
+    body.append('prompt',promptText);body.append('durationSeconds',String(Math.ceil(duration)));body.append('consent','true');
+    $('videoStatus').textContent='A kép és a dal feltöltése, majd a videó feladása…';
+    const submission=await readResponse(await fetch(api+'/api/video',{method:'POST',headers:{Authorization:`Bearer ${accessCode}`},body}));
+    if(!submission.jobId)throw new Error('A videószolgáltatás nem adott feladat-azonosítót.');
+    for(let i=0;i<360;i++){
+      await new Promise(resolve=>setTimeout(resolve,5000));
+      const query=new URLSearchParams({jobId:submission.jobId,statusUrl:submission.statusUrl||'',responseUrl:submission.responseUrl||''});
+      const state=await readResponse(await fetch(api+'/api/video/status?'+query,{headers:{Authorization:`Bearer ${accessCode}`}}));
+      if(state.status==='FAILED')throw new Error(state.error||'A videógenerálás sikertelen.');
+      if(state.status==='COMPLETED'){
+        const outputUrl=new URL(state.videoUrl);
+        if(outputUrl.protocol!=='https:'||!/(^|\.)fal\.media$/i.test(outputUrl.hostname))throw new Error('A videószolgáltatás nem biztonságos kimeneti címet adott.');
+        const video=document.createElement('video');video.controls=true;video.preload='metadata';video.src=outputUrl.href;
+        const link=document.createElement('a');link.href=outputUrl.href;link.target='_blank';link.rel='noopener noreferrer';link.textContent='Videó megnyitása / letöltése';
+        $('videoResult').replaceChildren(video,link);$('videoStatus').textContent='Elkészült az énekes videó.';return;
+      }
+      $('videoStatus').textContent=state.status==='IN_QUEUE'?'A videó sorban áll…':'A videó generálása folyamatban…';
+    }
+    throw new Error('A videó feldolgozása túl sokáig tartott. Nézd meg később a szolgáltatói feladat állapotát.');
+  }catch(error){$('videoStatus').textContent='Nem sikerült videót készíteni: '+error.message}
+  finally{button.disabled=false}
+};
 
 $('add').onclick=async()=>{
   const title=$('title').value.trim()||$('sunoTitle').value.trim(),style=$('style').value.trim()||$('sunoStyle').value.trim(),file=$('audio').files[0],genre=$('genre').value;

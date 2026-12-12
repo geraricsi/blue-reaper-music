@@ -1,0 +1,38 @@
+name: Deploy private video API
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Wrangler
+        run: npm install --global wrangler@4
+      - name: Configure fal.ai secret
+        working-directory: video-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+        run: printf '%s' "$FAL_KEY" | wrangler secret put FAL_KEY
+      - name: Configure app access code
+        working-directory: video-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          APP_ACCESS_CODE: ${{ secrets.BRM_VIDEO_ACCESS_CODE }}
+        run: printf '%s' "$APP_ACCESS_CODE" | wrangler secret put APP_ACCESS_CODE
+      - name: Deploy Worker
+        working-directory: video-api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: wrangler deploy

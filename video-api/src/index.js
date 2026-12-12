@@ -1,0 +1,148 @@
+const MODEL = 'bytedance/omnihuman/v2';
+const FAL_QUEUE = 'https://queue.fal.run';
+const FAL_STORAGE = 'https://rest.alpha.fal.ai';
+const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 60 * 1024 * 1024;
+
+function cors(origin, env) {
+  if (!origin || origin !== env.ALLOWED_ORIGIN) return null;
+  return {
+    'Access-Control-Allow-Origin': origin,
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin'
+  };
+}
+
+function json(data, status, headers) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers }
+  });
+}
+
+function equalSecret(actual, expected) {
+  if (!actual || !expected || actual.length !== expected.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < actual.length; i++) mismatch |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+  return mismatch === 0;
+}
+
+async function falJson(url, init, key) {
+  const response = await fetch(url, {
+    ...init,
+    headers: { Authorization: `Key ${key}`, ...(init.headers || {}) },
+    redirect: 'error'
+  });
+  const text = await response.text();
+  let data;
+  try { data = JSON.parse(text); }
+  catch { throw new Error(`A videószolgáltató érvénytelen választ adott (${response.status}).`); }
+  if (!response.ok) {
+    const detail = typeof data.detail === 'string' ? data.detail : `HTTP ${response.status}`;
+    throw new Error(`A videószolgáltató hibát jelzett: ${detail.slice(0, 300)}`);
+  }
+  return data;
+}
+
+async function uploadMedia(file, key) {
+  const init = await falJson(`${FAL_STORAGE}/storage/upload/initiate?storage_type=fal-cdn-v3`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ content_type: file.type, file_name: file.name || 'upload' })
+  }, key);
+  if (!init.upload_url || !init.file_url) throw new Error('A fájl feltöltési címét nem adta vissza a szolgáltató.');
+  const uploadUrl = new URL(init.upload_url);
+  const fileUrl = new URL(init.file_url);
+  if (uploadUrl.protocol !== 'https:' || fileUrl.protocol !== 'https:') throw new Error('Nem biztonságos fájlfeltöltési címet adott a szolgáltató.');
+  const uploaded = await fetch(uploadUrl.href, {
+    method: 'PUT',
+    headers: { 'Content-Type': file.type },
+    body: file,
+    redirect: 'error'
+  });
+  if (!uploaded.ok) throw new Error(`A médiafájl feltöltése sikertelen (${uploaded.status}).`);
+  return fileUrl.href;
+}
+
+function queueUrl(raw, jobId, suffix) {
+  const expectedPath = `/${MODEL}/requests/${encodeURIComponent(jobId)}${suffix}`;
+  const url = new URL(raw);
+  if (url.protocol !== 'https:' || url.hostname !== 'queue.fal.run' || url.username || url.password || url.port || url.pathname !== expectedPath || url.search || url.hash) {
+    throw new Error('Érvénytelen videófeladat-azonosító.');
+  }
+  return url.href;
+}
+
+export default {
+  async fetch(request, env) {
+    const corsHeaders = cors(request.headers.get('Origin'), env);
+    if (!corsHeaders) return new Response('Origin not allowed', { status: 403 });
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
+    if (!['GET', 'POST'].includes(request.method)) return json({ error: 'Nem támogatott HTTP metódus.' }, 405, corsHeaders);
+
+    const expectedCode = env.APP_ACCESS_CODE || '';
+    const suppliedCode = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    if (!equalSecret(suppliedCode, expectedCode)) return json({ error: 'Hibás hozzáférési kód.' }, 401, corsHeaders);
+    if (!env.FAL_KEY) return json({ error: 'A szerver videómodell-kulcsa nincs beállítva.' }, 503, corsHeaders);
+
+    const url = new URL(request.url);
+    if (url.pathname === '/api/video' && request.method === 'POST') {
+      try {
+        const requestBytes = Number(request.headers.get('Content-Length') || 0);
+        if (requestBytes > MAX_IMAGE_BYTES + MAX_AUDIO_BYTES + 1024 * 1024) return json({ error: 'A feltöltés túl nagy.' }, 413, corsHeaders);
+        const form = await request.formData();
+        const image = form.get('image');
+        const audio = form.get('audio');
+        const prompt = String(form.get('prompt') || '').trim();
+        const duration = Number(form.get('durationSeconds'));
+        if (!(image instanceof File) || !(audio instanceof File)) return json({ error: 'Kép és hangfájl megadása kötelező.' }, 400, corsHeaders);
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(image.type)) return json({ error: 'A kép formátuma legyen JPG, PNG vagy WebP.' }, 415, corsHeaders);
+        if (!audio.type.startsWith('audio/')) return json({ error: 'A hangfájl formátuma nem támogatott.' }, 415, corsHeaders);
+        if (image.size > MAX_IMAGE_BYTES || audio.size > MAX_AUDIO_BYTES) return json({ error: 'A kép legfeljebb 20 MB, a dal legfeljebb 60 MB lehet.' }, 413, corsHeaders);
+        if (!prompt || prompt.length > 1500) return json({ error: 'Adj meg legfeljebb 1500 karakteres mozgásleírást.' }, 400, corsHeaders);
+        if (!Number.isInteger(duration) || duration < 4 || duration > 300) return json({ error: 'A dal hossza 4 másodperc és 5 perc közé essen.' }, 400, corsHeaders);
+        if (form.get('consent') !== 'true') return json({ error: 'A kép- és hanghasználati jogosultság megerősítése szükséges.' }, 400, corsHeaders);
+
+        const [imageUrl, audioUrl] = await Promise.all([uploadMedia(image, env.FAL_KEY), uploadMedia(audio, env.FAL_KEY)]);
+        const submitted = await falJson(`${FAL_QUEUE}/${MODEL}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ image_url: imageUrl, audio_url: audioUrl, prompt, resolution: '720p' })
+        }, env.FAL_KEY);
+        if (!submitted.request_id || !submitted.status_url || !submitted.response_url) throw new Error('A videómodell nem adott vissza feladat-azonosítót.');
+        queueUrl(submitted.status_url, submitted.request_id, '/status');
+        queueUrl(submitted.response_url, submitted.request_id, '');
+        return json({
+          jobId: submitted.request_id,
+          statusUrl: submitted.status_url,
+          responseUrl: submitted.response_url
+        }, 202, corsHeaders);
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : 'Nem sikerült elindítani a videógenerálást.' }, 502, corsHeaders);
+      }
+    }
+
+    if (url.pathname === '/api/video/status' && request.method === 'GET') {
+      try {
+        const jobId = url.searchParams.get('jobId') || '';
+        if (!/^[A-Za-z0-9_-]{1,120}$/.test(jobId)) return json({ error: 'Érvénytelen videófeladat-azonosító.' }, 400, corsHeaders);
+        const statusUrl = queueUrl(url.searchParams.get('statusUrl') || '', jobId, '/status');
+        const responseUrl = queueUrl(url.searchParams.get('responseUrl') || '', jobId, '');
+        const state = await falJson(statusUrl, { method: 'GET' }, env.FAL_KEY);
+        if (state.status === 'FAILED' || state.status === 'CANCELLED') return json({ status: 'FAILED', error: String(state.error || 'A videómodell nem tudta elkészíteni a videót.').slice(0, 300) }, 200, corsHeaders);
+        if (state.status !== 'COMPLETED') return json({ status: state.status, queuePosition: state.queue_position ?? null }, 200, corsHeaders);
+        const result = await falJson(responseUrl, { method: 'GET' }, env.FAL_KEY);
+        if (!result.video?.url) throw new Error('A videómodell nem adott vissza videót.');
+        const videoUrl = new URL(result.video.url);
+        if (videoUrl.protocol !== 'https:' || !/(^|\.)fal\.media$/i.test(videoUrl.hostname)) throw new Error('A videómodell nem biztonságos kimeneti címet adott.');
+        return json({ status: 'COMPLETED', videoUrl: videoUrl.href }, 200, corsHeaders);
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : 'Nem sikerült lekérdezni a videó állapotát.' }, 502, corsHeaders);
+      }
+    }
+
+    return json({ error: 'Az API útvonal nem található.' }, 404, corsHeaders);
+  }
+};
