@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://geraricsi.github.io/blue-reaper-music/sitemap.xml
