@@ -16,6 +16,17 @@ jobs:
           node-version: 22
       - name: Install Wrangler
         run: npm install --global wrangler@4
+      - name: Validate deployment secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          APP_ACCESS_CODE: ${{ secrets.BRM_VIDEO_ACCESS_CODE }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || { echo "::error::Set CLOUDFLARE_API_TOKEN in repository Actions secrets."; exit 1; }
+          test -n "$CLOUDFLARE_ACCOUNT_ID" || { echo "::error::Set CLOUDFLARE_ACCOUNT_ID in repository Actions secrets."; exit 1; }
+          test -n "$FAL_KEY" || { echo "::error::Set FAL_KEY in repository Actions secrets."; exit 1; }
+          test -n "$APP_ACCESS_CODE" || { echo "::error::Set BRM_VIDEO_ACCESS_CODE in repository Actions secrets."; exit 1; }
       - name: Configure fal.ai secret
         working-directory: video-api
         env:
