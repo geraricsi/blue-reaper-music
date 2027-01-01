@@ -57,7 +57,7 @@
 <body>
 <header><div><div class="brand">BLUE REAPER</div><div class="sub">MUSIC</div></div><div class="flame">♨</div></header>
 <main>
-  <section class="hero"><div class="flame">🔥</div><h1>YOUR MUSIC. YOUR WORLD.</h1><p>Írd meg a dalszöveget, add meg a címet és stílust; az app elkészíti az énekelt dalt és a videót.</p></section>
+  <section class="hero"><div class="flame">🔥</div><h1>YOUR MUSIC. YOUR WORLD.</h1><p>Készíts énekelt dalt, majd külön videót a könyvtárad bármelyik zenéjéből.</p></section>
   <div class="tabs">
     <button class="active" data-tab="home">Kezdőlap</button><button data-tab="library">Könyvtár</button><button data-tab="songwriting">Dalírás</button><button data-tab="owner">Feltöltés</button><button data-tab="about">Névjegy</button>
   </div>
@@ -89,13 +89,24 @@
       <label for="draftStyle">Stílus</label>
       <textarea id="draftStyle" rows="3" placeholder="Például: magyar pop, zongora, közepes tempó, érzelmes ének">Magyar pop, érzelmes ének, zongora, közepes tempó</textarea>
       <p class="muted" id="draftStatus" role="status" aria-live="polite">A vázlat automatikusan mentődik ezen az eszközön.</p>
+      <label style="display:flex;gap:8px;align-items:flex-start;color:#ddd"><input id="songConsent" type="checkbox" style="width:auto;margin:2px 0 0">Hozzájárulok, hogy a dalcím, a stílus és a dalszöveg a fal.ai szolgáltatásánál feldolgozásra kerüljön.</label>
+      <p class="muted">A dalgenerálás külső AI-szolgáltatónál fut, és díjas lehet.</p>
+      <p class="muted">A fal.ai titkos kulcs és a hozzáférési kód nem látható az alkalmazásban; a rendszer automatikusan a telepített szerverhez kapcsolódik.</p>
+      <button class="primary" id="generateSong" style="margin-top:10px">ÉNEKELT DAL KÉSZÍTÉSE</button>
+      <p class="muted" id="songStatus" role="status" aria-live="polite">A kész dal automatikusan bekerül a könyvtárba.</p>
+      <div id="songResult" class="videoResult"></div>
+    </div>
+    <div class="panel">
+      <h3 class="gold">🎬 Külön videókészítés</h3>
+      <p class="muted">Válassz egy dalt a könyvtáradból és egy fotót. A videó a kiválasztott dal hangját használja.</p>
+      <label for="videoSong">Dal a könyvtárból</label>
+      <select id="videoSong"><option value="">Még nincs választható dal</option></select>
       <label for="videoImage">Fénykép a videóhoz</label>
       <input id="videoImage" type="file" accept="image/jpeg,image/png,image/webp">
-      <label style="display:flex;gap:8px;align-items:flex-start;color:#ddd"><input id="videoConsent" type="checkbox" style="width:auto;margin:2px 0 0">Hozzájárulok, hogy a cím, a stílus, a dalszöveg, a fotó és a generált hang a fal.ai szolgáltatásához kerüljön feldolgozásra. Csak olyan fotót és dalszöveget használok, amelyhez jogom van.</label>
-      <p class="muted">A dal- és videógenerálás külső AI-szolgáltatónál fut, és díjas lehet. Egy 3 perces videó jelenlegi becsült díja kb. 12,60 USD; a dal ára ezen felül értendő. Az ár változhat.</p>
-      <p class="muted">A fal.ai titkos kulcs és a hozzáférési kód nem látható az alkalmazásban; a rendszer automatikusan a telepített szerverhez kapcsolódik.</p>
-      <button class="primary" id="generateSongVideo" style="margin-top:10px">ÉNEKELT DAL ÉS VIDEÓ GENERÁLÁSA</button>
-      <p class="muted" id="videoStatus" role="status" aria-live="polite">Add meg a címet, dalszöveget és stílust, válassz egy fotót, majd indítsd el a generálást.</p>
+      <label style="display:flex;gap:8px;align-items:flex-start;color:#ddd"><input id="videoConsent" type="checkbox" style="width:auto;margin:2px 0 0">Hozzájárulok, hogy a kiválasztott dal és fotó a fal.ai szolgáltatásánál feldolgozásra kerüljön. Csak olyan fotót használok, amelyhez jogom van.</label>
+      <p class="muted">A videógenerálás külön díjas lehet. Egy 3 perces videó becsült díja kb. 12,60 USD; az ár változhat.</p>
+      <button class="primary" id="generateVideo" style="margin-top:10px">VIDEÓ KÉSZÍTÉSE A KIVÁLASZTOTT DALBÓL</button>
+      <p class="muted" id="videoStatus" role="status" aria-live="polite">A videógenerálás külön indítható, és nem készít új dalt.</p>
       <div id="videoResult" class="videoResult"></div>
     </div>
   </section>
@@ -167,6 +178,12 @@ function render(){
   $('favorites').innerHTML=songs.filter(s=>favorites.has(s.id)).map(card).join('')||'<p class="muted">Még nincs kedvenc dalod.</p>';
   $('playlist').innerHTML=songs.filter(s=>playlist.has(s.id)).map(card).join('')||'<p class="muted">A lejátszási lista még üres.</p>';
   $('genres').innerHTML=['Összes','Rap','Hiphop','Pop','Melankolikus','Egyéb'].map(g=>`<button class="${filter===g?'active':''}" data-genre="${g}">${g}</button>`).join('');
+  const videoSong=$('videoSong');
+  if(videoSong){
+    const selected=videoSong.value;
+    videoSong.innerHTML=songs.length?songs.map(s=>`<option value="${esc(s.id)}">${esc(s.title)}</option>`).join(''):'<option value="">Még nincs választható dal</option>';
+    if(songs.some(s=>s.id===selected))videoSong.value=selected;
+  }
 }
 async function songURL(s){if(s.blob)return URL.createObjectURL(s.blob);return s.src}
 async function downloadSong(id){
@@ -256,82 +273,99 @@ function getAudioDuration(blob){
   });
 }
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
-$('generateSongVideo').onclick=async()=>{
-  const button=$('generateSongVideo');
-  const title=$('draftTitle').value.trim(),lyrics=$('draftLyrics').value.trim(),style=$('draftStyle').value.trim(),image=$('videoImage').files[0];
-  if(!api){$('videoStatus').textContent='A generáló szerver még nincs telepítve vagy bekötve az alkalmazásba.';return}
-  if(!title||!lyrics||!style||!image){$('videoStatus').textContent='Add meg a dal címét, dalszövegét és stílusát, majd válassz egy fotót.';return}
-  if(title.length>100||lyrics.length>12000||style.length>500){$('videoStatus').textContent='A cím legfeljebb 100, a dalszöveg 12 000, a stílus 500 karakter lehet.';return}
-  if(!image.type.match(/^image\/(jpeg|png|webp)$/)){ $('videoStatus').textContent='JPG, PNG vagy WebP fotót válassz.';return}
-  if(!db){$('videoStatus').textContent='A zenetár még töltődik. Próbáld újra pár másodperc múlva.';return}
-  if(songs.length>=50){$('videoStatus').textContent='A zenetár elérte az 50 dalos keretet. Törölj egy régi dalt, majd próbáld újra.';return}
-  if(!$('videoConsent').checked){$('videoStatus').textContent='A generáláshoz fogadd el, hogy a tartalom külső AI-szolgáltatóhoz kerül.';return}
-  if(!/^https:\/\//i.test(api)&&!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(api)){$('videoStatus').textContent='Az API címének HTTPS-címet kell használnia.';return}
-  if(!confirm('A dal- és videógenerálás külső szolgáltatónál fut, és díjas lehet. Egy kb. 3 perces videó becsült díja $12.60, ehhez jön a dalgenerálás díja. A tényleges ár változhat. Elindítod?'))return;
+$('generateSong').onclick=async()=>{
+  const button=$('generateSong'),title=$('draftTitle').value.trim(),lyrics=$('draftLyrics').value.trim(),style=$('draftStyle').value.trim();
+  if(!api){$('songStatus').textContent='A generáló szerver még nincs telepítve vagy bekötve az alkalmazásba.';return}
+  if(!title||!lyrics||!style){$('songStatus').textContent='Add meg a dal címét, dalszövegét és stílusát.';return}
+  if(title.length>100||lyrics.length>12000||style.length>500){$('songStatus').textContent='A cím legfeljebb 100, a dalszöveg 12 000, a stílus 500 karakter lehet.';return}
+  if(!db){$('songStatus').textContent='A zenetár még töltődik. Próbáld újra pár másodperc múlva.';return}
+  if(songs.length>=50){$('songStatus').textContent='A zenetár elérte az 50 dalos keretet. Törölj egy régi dalt, majd próbáld újra.';return}
+  if(!$('songConsent').checked){$('songStatus').textContent='A dalgeneráláshoz fogadd el az adatok külső feldolgozását.';return}
+  if(!/^https:\/\//i.test(api)&&!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(api)){$('songStatus').textContent='Az API címének HTTPS-címet kell használnia.';return}
+  if(!confirm('A dalgenerálás külső szolgáltatónál fut, és díjas lehet. Elindítod?'))return;
   button.disabled=true;
-  $('videoResult').replaceChildren();
+  $('songResult').replaceChildren();
   if(generatedSongAudioUrl)URL.revokeObjectURL(generatedSongAudioUrl);
-  let savedSong=null;
   try{
-    $('videoStatus').textContent='Az énekelt dal generálása folyamatban…';
-    const auth={};
-    const songJob=await readResponse(await fetch(api+'/api/song',{method:'POST',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify({title,lyrics,style,consent:true})}));
-    if(!songJob.jobId)throw new Error('A zene szolgáltatás nem adott feladat-azonosítót.');
+    $('songStatus').textContent='Az énekelt dal generálása folyamatban…';
+    const songJob=await readResponse(await fetch(api+'/api/song',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,lyrics,style,consent:true})}));
+    if(!songJob.jobId)throw new Error('A zenei szolgáltatás nem adott feladat-azonosítót.');
     let audioBlob=null;
     for(let i=0;i<360;i++){
       await wait(5000);
-      const state=await readResponse(await fetch(api+'/api/song/status?'+new URLSearchParams({jobId:songJob.jobId}),{headers:auth}));
+      const state=await readResponse(await fetch(api+'/api/song/status?'+new URLSearchParams({jobId:songJob.jobId})));
       if(state.status==='FAILED'||state.status==='CANCELLED')throw new Error(state.error||'A dalgenerálás sikertelen.');
       if(state.status==='COMPLETED'){
-        const audioResponse=await fetch(api+'/api/song/audio?'+new URLSearchParams({jobId:songJob.jobId}),{headers:auth});
-        if(!audioResponse.ok){
-          const error=await audioResponse.json().catch(()=>({}));
-          throw new Error(error.error||`Nem sikerült letölteni a generált dalt (${audioResponse.status}).`);
-        }
+        const audioResponse=await fetch(api+'/api/song/audio?'+new URLSearchParams({jobId:songJob.jobId}));
+        if(!audioResponse.ok){const error=await audioResponse.json().catch(()=>({}));throw new Error(error.error||`Nem sikerült letölteni a generált dalt (${audioResponse.status}).`)}
         audioBlob=await audioResponse.blob();
         if(!audioBlob.type.startsWith('audio/'))throw new Error('A zenei szolgáltatás nem adott vissza hangfájlt.');
         break;
       }
-      $('videoStatus').textContent=state.status==='IN_QUEUE'?'A dal a generálási sorban vár…':'Az énekelt dal készül…';
+      $('songStatus').textContent=state.status==='IN_QUEUE'?'A dal a generálási sorban vár…':'Az énekelt dal készül…';
     }
     if(!audioBlob)throw new Error('A dalgenerálás túl sokáig tartott.');
-    const duration=await getAudioDuration(audioBlob);
-    if(duration<4||duration>300)throw new Error('A generált dal hossza nem megfelelő a videóhoz (4 másodperc–5 perc).');
     const safeTitle=title.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'-').replace(/^\.+/,'').trim()||'blue-reaper-dal';
     const extension=audioBlob.type.includes('wav')?'wav':audioBlob.type.includes('ogg')?'ogg':'mp3';
-    savedSong={id:'brm_'+Date.now(),title,genre:style,style,lyrics,blob:audioBlob,fileName:safeTitle+'.'+extension,fav:false,listed:false};
+    const savedSong={id:'brm_'+Date.now(),title,genre:style,style,lyrics,blob:audioBlob,fileName:safeTitle+'.'+extension,fav:false,listed:false};
     await save(savedSong);
     songs.unshift(savedSong);
     render();
-    $('videoStatus').textContent='A dal elkészült és bekerült a zenetárba. Indul az énekes videó…';
+    generatedSongAudioUrl=URL.createObjectURL(audioBlob);
+    const player=document.createElement('audio');player.controls=true;player.preload='metadata';player.src=generatedSongAudioUrl;
+    const download=document.createElement('a');download.href=generatedSongAudioUrl;download.download=savedSong.fileName;download.textContent=extension==='mp3'?'MP3 letöltése':'Hangfájl letöltése';
+    $('songResult').replaceChildren(player,download);
+    $('songStatus').textContent='Elkészült az énekelt dal, bekerült a könyvtárba, és innen videó külön készíthető hozzá.';
+  }catch(error){$('songStatus').textContent='Nem sikerült elkészíteni a dalt: '+error.message}
+  finally{button.disabled=false}
+};
+
+$('generateVideo').onclick=async()=>{
+  const button=$('generateVideo'),song=songs.find(item=>item.id===$('videoSong').value),image=$('videoImage').files[0];
+  if(!api){$('videoStatus').textContent='A generáló szerver még nincs telepítve vagy bekötve az alkalmazásba.';return}
+  if(!song){$('videoStatus').textContent='Válassz ki egy dalt a könyvtárból.';return}
+  if(!image){$('videoStatus').textContent='Válassz egy fotót a videóhoz.';return}
+  if(!['image/jpeg','image/png','image/webp'].includes(image.type)){$('videoStatus').textContent='JPG, PNG vagy WebP fotót válassz.';return}
+  if(image.size>20*1024*1024){$('videoStatus').textContent='A fotó legfeljebb 20 MB lehet.';return}
+  if(!$('videoConsent').checked){$('videoStatus').textContent='A videógeneráláshoz fogadd el a fotó és a dal külső feldolgozását.';return}
+  if(!/^https:\/\//i.test(api)&&!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(api)){$('videoStatus').textContent='Az API címének HTTPS-címet kell használnia.';return}
+  if(!confirm('A kiválasztott dalból külön videó készülhet külső szolgáltatónál, és díjas lehet. Egy kb. 3 perces videó becsült díja $12.60; az ár változhat. Elindítod?'))return;
+  button.disabled=true;$('videoResult').replaceChildren();
+  try{
+    let audioBlob=song.blob;
+    if(!(audioBlob instanceof Blob)&&song.src){
+      const response=await fetch(song.src);
+      if(!response.ok)throw new Error('A kiválasztott dal hangfájlja nem tölthető be.');
+      audioBlob=await response.blob();
+    }
+    if(!(audioBlob instanceof Blob)||!audioBlob.type.startsWith('audio/'))throw new Error('A kiválasztott dalhoz nem található érvényes hangfájl.');
+    if(audioBlob.size>60*1024*1024)throw new Error('A dal hangfájlja legfeljebb 60 MB lehet.');
+    const duration=await getAudioDuration(audioBlob);
+    if(duration<4||duration>300)throw new Error('A videóhoz használt dal hossza 4 másodperc és 5 perc közé essen.');
+    $('videoStatus').textContent='A kiválasztott dal és fotó feltöltése, majd a videó indítása folyamatban…';
     const body=new FormData();
-    body.append('image',image,image.name);body.append('audio',audioBlob,savedSong.fileName);
+    body.append('image',image,image.name);body.append('audio',audioBlob,song.fileName||'song.mp3');
     body.append('durationSeconds',String(Math.ceil(duration)));body.append('consent','true');
-    const submission=await readResponse(await fetch(api+'/api/video',{method:'POST',headers:auth,body}));
+    const submission=await readResponse(await fetch(api+'/api/video',{method:'POST',body}));
     if(!submission.jobId)throw new Error('A videószolgáltatás nem adott feladat-azonosítót.');
     for(let i=0;i<360;i++){
       await wait(5000);
       const query=new URLSearchParams({jobId:submission.jobId,statusUrl:submission.statusUrl||'',responseUrl:submission.responseUrl||''});
-      const state=await readResponse(await fetch(api+'/api/video/status?'+query,{headers:auth}));
+      const state=await readResponse(await fetch(api+'/api/video/status?'+query));
       if(state.status==='FAILED')throw new Error(state.error||'A videógenerálás sikertelen.');
       if(state.status==='COMPLETED'){
         const outputUrl=new URL(state.videoUrl);
         if(outputUrl.protocol!=='https:'||!/(^|\.)fal\.media$/i.test(outputUrl.hostname)||outputUrl.username||outputUrl.password||outputUrl.port)throw new Error('A videószolgáltatás nem biztonságos kimeneti címet adott.');
         const video=document.createElement('video');video.controls=true;video.preload='metadata';video.src=outputUrl.href;
-        const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';
-        generatedSongAudioUrl=URL.createObjectURL(audioBlob);audio.src=generatedSongAudioUrl;
-        const audioDownload=document.createElement('a');audioDownload.href=generatedSongAudioUrl;audioDownload.download=savedSong.fileName;audioDownload.textContent=savedSong.fileName.endsWith('.mp3')?'MP3 letöltése':'Hangfájl letöltése';
         const videoDownload=document.createElement('button');videoDownload.type='button';videoDownload.textContent='MP4 videó letöltése';
+        const safeTitle=(song.title||'blue-reaper-dal').replace(/[<>:"/\\|?*\u0000-\u001f]/g,'-').replace(/^\.+/,'').trim()||'blue-reaper-dal';
         videoDownload.onclick=async()=>{
           videoDownload.disabled=true;$('videoStatus').textContent='Az MP4 letöltése folyamatban…';
           try{
-            const downloadResponse=await fetch(api+'/api/video/download?'+new URLSearchParams({jobId:submission.jobId}),{headers:auth});
-            if(!downloadResponse.ok){
-              const error=await downloadResponse.json().catch(()=>({}));
-              throw new Error(error.error||`A videó letöltése sikertelen (${downloadResponse.status}).`);
-            }
+            const downloadResponse=await fetch(api+'/api/video/download?'+new URLSearchParams({jobId:submission.jobId}));
+            if(!downloadResponse.ok){const error=await downloadResponse.json().catch(()=>({}));throw new Error(error.error||`A videó letöltése sikertelen (${downloadResponse.status}).`)}
             const videoBlob=await downloadResponse.blob();
-            if(!videoBlob.type.startsWith('video/'))throw new Error('A szolgáltatás nem adott vissza videófájlt.');
+            if(!/^video\/mp4(?:;|$)/i.test(videoBlob.type))throw new Error('A szolgáltatás nem MP4 videófájlt adott.');
             const downloadUrl=URL.createObjectURL(videoBlob),downloadLink=document.createElement('a');
             downloadLink.href=downloadUrl;downloadLink.download=safeTitle+'.mp4';document.body.appendChild(downloadLink);downloadLink.click();downloadLink.remove();
             setTimeout(()=>URL.revokeObjectURL(downloadUrl),60000);
@@ -339,12 +373,12 @@ $('generateSongVideo').onclick=async()=>{
           }catch(error){$('videoStatus').textContent='Nem sikerült letölteni a videót: '+error.message}
           finally{videoDownload.disabled=false}
         };
-        $('videoResult').replaceChildren(video,audio,audioDownload,videoDownload);$('videoStatus').textContent='Elkészült az énekelt dal és a videó.';return;
+        $('videoResult').replaceChildren(video,videoDownload);$('videoStatus').textContent='Elkészült a videó a kiválasztott dalból.';return;
       }
       $('videoStatus').textContent=state.status==='IN_QUEUE'?'A videó sorban áll…':'A videó generálása folyamatban…';
     }
     throw new Error('A videó feldolgozása túl sokáig tartott. Nézd meg később a szolgáltatói feladat állapotát.');
-  }catch(error){$('videoStatus').textContent=(savedSong?'A dal elkészült és el lett mentve, de a videó nem készült el: ':'Nem sikerült elkészíteni a dalt és videót: ')+error.message}
+  }catch(error){$('videoStatus').textContent='Nem sikerült elkészíteni a videót: '+error.message}
   finally{button.disabled=false}
 };
 

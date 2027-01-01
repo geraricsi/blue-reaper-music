@@ -6,7 +6,7 @@ Telepíthető PWA zenelejátszó, dalszöveg-szerkesztő és appon belüli AI-da
 - MP3/WAV/M4A fájlok tartós tárolása az eszközön
 - dalletöltés, cím szerkesztése, keresés, műfajszűrés, kedvencek és lejátszási lista
 - dalszöveg írása, szerkezeti minta beszúrása, dalcím és zenei stílus megadása
-- egy fotóból énekes videó készítése a megadott dalszöveghez és stílushoz
+- énekelt dal és videó készítése külön-külön, a videóhoz a könyvtárban lévő dal kiválasztásával
 - a kész énekelt dal automatikus mentése a helyi zenetárba, MP3-letöltéssel
 - a generált videó MP4-letöltése közvetlenül az alkalmazásból
 - GitHub Pages telepítés és PWA kezdőképernyős használat
@@ -15,11 +15,11 @@ Telepíthető PWA zenelejátszó, dalszöveg-szerkesztő és appon belüli AI-da
 
 A prémium árak jelenleg csak tájékoztató jellegűek; alkalmazáson belüli fizetés és előfizetés még nincs bekötve.
 
-Írd meg a dalszöveget a **Dalírás** fülön, add meg a címet és stílust, válassz egy fotót, majd indítsd el az énekelt dal és videó generálását egy lépésben. A kész dal bekerül a zenetárba, MP3-ként letölthető; a videót MP4-ként töltheted le az eredmény mellett. A dal és a videó fal.ai szolgáltatón készül; használatához Cloudflare Worker és fal.ai API-kulcs kell, a generálás díjas.
+Írd meg a dalszöveget a **Dalírás** fülön, add meg a címet és stílust, majd válaszd az **Énekelt dal készítése** gombot. A dal automatikusan bekerül a zenetárba és MP3-ként letölthető. Videóhoz külön válassz egy könyvtárban lévő dalt és fotót, majd indítsd el a videógenerálást; az MP4 letölthető. A videókészítés nem indít új dalgenerálást. Mindkét funkció fal.ai szolgáltatót használ, és díjas lehet.
 
 A könyvtár dalai letölthetők, és a címük szerkeszthető. Beállítás: [video-api/README.md](video-api/README.md).
 
-A könyvtár zenéi és borítói az eszköz IndexedDB tárhelyén maradnak. Generáláskor a dalszöveg, a cím, a stílus, a fotó és a létrehozott hang feldolgozásra kerül a fal.ai-nál. Csak olyan fotót és dalszöveget használj, amelyhez jogod van.
+A könyvtár zenéi és borítói az eszköz IndexedDB tárhelyén maradnak. Dal készítésekor a dalszöveg, a cím és a stílus; videókészítéskor a kiválasztott dal hangja és a fotó kerül a fal.ai szolgáltatásához. Csak olyan fotót és dalszöveget használj, amelyhez jogod van.
 
 ## Google-kereső
 

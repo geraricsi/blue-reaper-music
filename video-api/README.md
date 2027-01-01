@@ -1,6 +1,6 @@
 # Secure song and video API setup
 
-This Worker keeps the fal.ai key off the public GitHub Pages app. A single app request sends the lyrics, title, style, and one photo. The Worker generates a sung track with ACE-Step 1.5, then uploads the photo and generated audio to fal.ai and queues an OmniHuman v2 singing video. The app downloads the generated MP3 and streams the MP4 through the Worker for an in-app download button.
+This Worker keeps the fal.ai key off the public GitHub Pages app. Song generation and video generation are separate requests: the song endpoint generates and returns a sung track, while the video endpoint accepts a photo and an audio track selected from the local library, then queues an OmniHuman v2 singing video. The app downloads the generated MP3 and streams the MP4 through the Worker for an in-app download button.
 
 ## Required accounts and secrets
 
@@ -15,4 +15,4 @@ This Worker keeps the fal.ai key off the public GitHub Pages app. A single app r
 
 Never put `FAL_KEY` in the website or send it in chat. The Worker accepts requests only from the configured GitHub Pages origin and limits image/audio upload sizes. Lyrics, title, style, image, generated audio, and the intro text are sent to fal.ai for processing after consent. Only use images and lyrics you have permission to use.
 
-The app generates a 3-minute song and uses its audio for the video. fal.ai pricing and model availability can change; confirm both model prices in the fal.ai dashboard before generating.
+The song and video can each be generated independently. Videos accept library audio from 4 seconds to 5 minutes. fal.ai pricing and model availability can change; confirm model prices in the fal.ai dashboard before generating.
