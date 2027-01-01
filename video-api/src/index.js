@@ -1,5 +1,6 @@
 const MODEL = 'bytedance/omnihuman/v2';
 const MUSIC_MODEL = 'fal-ai/ace-step-1.5';
+const TTS_MODEL = 'fal-ai/elevenlabs/tts/eleven-v3';
 const FAL_QUEUE = 'https://queue.fal.run';
 const FAL_STORAGE = 'https://rest.alpha.fal.ai';
 const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
@@ -24,13 +25,6 @@ function json(data, status, headers) {
     status,
     headers: { 'Content-Type': 'application/json; charset=utf-8', ...headers }
   });
-}
-
-function equalSecret(actual, expected) {
-  if (!actual || !expected || actual.length !== expected.length) return false;
-  let mismatch = 0;
-  for (let i = 0; i < actual.length; i++) mismatch |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
-  return mismatch === 0;
 }
 
 async function falJson(url, init, key) {
@@ -86,12 +80,41 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
     if (!['GET', 'POST'].includes(request.method)) return json({ error: 'Nem támogatott HTTP metódus.' }, 405, corsHeaders);
 
-    const expectedCode = env.APP_ACCESS_CODE || '';
-    const suppliedCode = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
-    if (!equalSecret(suppliedCode, expectedCode)) return json({ error: 'Hibás hozzáférési kód.' }, 401, corsHeaders);
     if (!env.FAL_KEY) return json({ error: 'A szerver AI-modell kulcsa nincs beállítva.' }, 503, corsHeaders);
 
     const url = new URL(request.url);
+    if (url.pathname === '/api/intro' && request.method === 'GET') {
+      try {
+        const text = 'Üdvözöllek a Blue Reaper Musicban. Írd meg a dalodat, válaszd ki a stílust, és hallgasd az énekelt zenédet. Ez a Blue Reaper hangja.';
+        const result = await falJson(`https://fal.run/${TTS_MODEL}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            text,
+            voice: 'Aria',
+            language_code: 'hu',
+            stability: 0.45,
+            apply_text_normalization: 'on'
+          })
+        }, env.FAL_KEY);
+        const introUrl = new URL(result.audio?.url || '');
+        if (introUrl.protocol !== 'https:' || !/(^|\.)fal\.media$/i.test(introUrl.hostname) || introUrl.username || introUrl.password || introUrl.port) {
+          throw new Error('A belépőhang nem biztonságos címet adott.');
+        }
+        const introResponse = await fetch(introUrl.href, { redirect: 'error' });
+        if (!introResponse.ok) throw new Error(`A belépőhang letöltése sikertelen (${introResponse.status}).`);
+        const contentType = introResponse.headers.get('Content-Type') || '';
+        if (!/^audio\/(?:mpeg|mp3)/i.test(contentType)) throw new Error('A belépőhang nem MP3-fájlként érkezett.');
+        const intro = await introResponse.arrayBuffer();
+        if (intro.byteLength > 20 * 1024 * 1024) throw new Error('A belépőhang túl nagy.');
+        return new Response(intro, {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'audio/mpeg', 'Cache-Control': 'public, max-age=86400' }
+        });
+      } catch (error) {
+        return json({ error: error instanceof Error ? error.message : 'Nem sikerült elkészíteni a belépőhangot.' }, 502, corsHeaders);
+      }
+    }
     if (url.pathname === '/api/song' && request.method === 'POST') {
       try {
         const requestBytes = Number(request.headers.get('Content-Length') || 0);

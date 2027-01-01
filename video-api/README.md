@@ -10,10 +10,9 @@ This Worker keeps the fal.ai key off the public GitHub Pages app. A single app r
    - `CLOUDFLARE_ACCOUNT_ID`
    - `CLOUDFLARE_API_TOKEN`
    - `FAL_KEY`
-   - `BRM_VIDEO_ACCESS_CODE` (a long random password of your choice)
 4. Open **Actions → Deploy private song and video API → Run workflow**.
-5. After deployment, copy the Worker URL shown in the job log. In **Dalírás → Egyszeri API-beállítás**, enter that URL and the same `BRM_VIDEO_ACCESS_CODE`.
+5. Copy the deployed Worker URL shown in the job log and set it as `window.BRM_API_URL` in `config.js`. Push the change so GitHub Pages serves the public URL.
 
-Never put `FAL_KEY` in the website or send it in chat. The Worker accepts requests only from the GitHub Pages origin, requires the access code, and limits image/audio upload sizes. Lyrics, title, style, image, and generated audio are sent to fal.ai for processing after consent. Only use images and lyrics you have permission to use.
+Never put `FAL_KEY` in the website or send it in chat. The Worker accepts requests only from the configured GitHub Pages origin and limits image/audio upload sizes. Lyrics, title, style, image, generated audio, and the intro text are sent to fal.ai for processing after consent. Only use images and lyrics you have permission to use.
 
 The app generates a 3-minute song and uses its audio for the video. fal.ai pricing and model availability can change; confirm both model prices in the fal.ai dashboard before generating.

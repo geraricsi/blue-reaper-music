@@ -15,6 +15,7 @@
   <meta property="og:description" content="Saját zenék, dalletöltés és AI zenei funkciók.">
   <meta property="og:url" content="https://geraricsi.github.io/blue-reaper-music/">
   <meta name="twitter:card" content="summary">
+  <script src="./config.js"></script>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -64,8 +65,8 @@
   <section id="home">
     <div class="panel">
       <h3 class="gold">🎵 Beépített hangminta</h3>
-      <p class="muted">BLUE REAPER Intro · MP3 · ingyenesen hallgatható és letölthető</p>
-      <audio controls preload="metadata" style="width:100%" src="./blue_reaper_intro.mp3">A böngésződ nem támogatja a hanglejátszást.</audio>
+      <p class="muted" id="introDescription">BLUE REAPER Intro · teljes emberi hang · MP3</p>
+      <audio id="homeIntro" controls preload="metadata" style="width:100%" src="./blue_reaper_intro.mp3">A böngésződ nem támogatja a hanglejátszást.</audio>
       <a href="./blue_reaper_intro.mp3" download="blue-reaper-intro.mp3" style="display:inline-block;margin-top:8px;color:#d6ad55">MP3 letöltése</a>
     </div>
     <input id="search" placeholder="Keress dalra vagy műfajra…" aria-label="Keresés">
@@ -92,14 +93,7 @@
       <input id="videoImage" type="file" accept="image/jpeg,image/png,image/webp">
       <label style="display:flex;gap:8px;align-items:flex-start;color:#ddd"><input id="videoConsent" type="checkbox" style="width:auto;margin:2px 0 0">Hozzájárulok, hogy a cím, a stílus, a dalszöveg, a fotó és a generált hang a fal.ai szolgáltatásához kerüljön feldolgozásra. Csak olyan fotót és dalszöveget használok, amelyhez jogom van.</label>
       <p class="muted">A dal- és videógenerálás külső AI-szolgáltatónál fut, és díjas lehet. Egy 3 perces videó jelenlegi becsült díja kb. 12,60 USD; a dal ára ezen felül értendő. Az ár változhat.</p>
-      <details class="panel">
-        <summary>Egyszeri API-beállítás</summary>
-        <label for="videoApiUrl">Worker API címe</label>
-        <input id="videoApiUrl" type="url" placeholder="https://blue-reaper-video-api.SAJAT.workers.dev">
-        <label for="videoAccessCode">Saját hozzáférési kód</label>
-        <input id="videoAccessCode" type="password" autocomplete="off" placeholder="A Worker APP_ACCESS_CODE titka">
-        <p class="muted">Ezt csak egyszer kell beállítani. A fal.ai titkos kulcsát ne írd ide.</p>
-      </details>
+      <p class="muted">A fal.ai titkos kulcs és a hozzáférési kód nem látható az alkalmazásban; a rendszer automatikusan a telepített szerverhez kapcsolódik.</p>
       <button class="primary" id="generateSongVideo" style="margin-top:10px">ÉNEKELT DAL ÉS VIDEÓ GENERÁLÁSA</button>
       <p class="muted" id="videoStatus" role="status" aria-live="polite">Add meg a címet, dalszöveget és stílust, válassz egy fotót, majd indítsd el a generálást.</p>
       <div id="videoResult" class="videoResult"></div>
@@ -238,10 +232,7 @@ $('insertLyricStructure').onclick=()=>{
   lyrics.setSelectionRange(lyrics.value.length,lyrics.value.length);
   saveSongDraft();
 };
-$('videoApiUrl').value=localStorage.getItem('brm_video_api')||'';
-$('videoAccessCode').value=sessionStorage.getItem('brm_video_access_code')||'';
-$('videoApiUrl').addEventListener('change',()=>localStorage.setItem('brm_video_api',$('videoApiUrl').value.trim().replace(/\/+$/,'')));
-$('videoAccessCode').addEventListener('change',()=>sessionStorage.setItem('brm_video_access_code',$('videoAccessCode').value.trim()));
+const api=String(window.BRM_API_URL||localStorage.getItem('brm_video_api')||'').trim().replace(/\/+$/,'');
 function readResponse(response){
   return response.json().catch(()=>{throw new Error('Az AI API érvénytelen választ adott.')}).then(data=>{
     if(!response.ok)throw new Error(data.error||`AI API hiba (${response.status}).`);
@@ -259,9 +250,9 @@ function getAudioDuration(blob){
 }
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
 $('generateSongVideo').onclick=async()=>{
-  const button=$('generateSongVideo'),api=$('videoApiUrl').value.trim().replace(/\/+$/,''),accessCode=$('videoAccessCode').value.trim();
+  const button=$('generateSongVideo');
   const title=$('draftTitle').value.trim(),lyrics=$('draftLyrics').value.trim(),style=$('draftStyle').value.trim(),image=$('videoImage').files[0];
-  if(!api||!accessCode){$('videoStatus').textContent='Add meg a Worker API címét és a saját hozzáférési kódodat.';return}
+  if(!api){$('videoStatus').textContent='A generáló szerver még nincs telepítve vagy bekötve az alkalmazásba.';return}
   if(!title||!lyrics||!style||!image){$('videoStatus').textContent='Add meg a dal címét, dalszövegét és stílusát, majd válassz egy fotót.';return}
   if(title.length>100||lyrics.length>12000||style.length>500){$('videoStatus').textContent='A cím legfeljebb 100, a dalszöveg 12 000, a stílus 500 karakter lehet.';return}
   if(!image.type.match(/^image\/(jpeg|png|webp)$/)){ $('videoStatus').textContent='JPG, PNG vagy WebP fotót válassz.';return}
@@ -276,7 +267,7 @@ $('generateSongVideo').onclick=async()=>{
   let savedSong=null;
   try{
     $('videoStatus').textContent='Az énekelt dal generálása folyamatban…';
-    const auth={Authorization:`Bearer ${accessCode}`};
+    const auth={};
     const songJob=await readResponse(await fetch(api+'/api/song',{method:'POST',headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify({title,lyrics,style,consent:true})}));
     if(!songJob.jobId)throw new Error('A zene szolgáltatás nem adott feladat-azonosítót.');
     let audioBlob=null;
@@ -364,10 +355,37 @@ $('add').onclick=async()=>{
 $('play').onclick=()=>{if(!current)return;if(audio.paused){audio.play();$('play').textContent='Ⅱ'}else{audio.pause();$('play').textContent='▶'}};
 audio.addEventListener('timeupdate',()=>{if(audio.duration)$('progress').value=audio.currentTime/audio.duration*100});
 $('progress').oninput=e=>{if(audio.duration)audio.currentTime=audio.duration*e.target.value/100};
+async function loadHumanIntro(){
+  if(!api)return;
+  try{
+    const cache=await caches.open('brm-human-intro-v1');
+    let response=await cache.match('/api/intro');
+    if(!response){
+      response=await fetch(api+'/api/intro');
+      if(!response.ok)throw new Error('A belépőhang még nem áll készen.');
+      if(!response.headers.get('Content-Type')?.startsWith('audio/'))throw new Error('Érvénytelen belépőhang.');
+      await cache.put('/api/intro',response.clone());
+    }
+    const blob=await response.blob();
+    const url=URL.createObjectURL(blob);
+    const player=$('homeIntro');
+    player.src=url;
+    player.dataset.downloadUrl=url;
+    player.dataset.downloadName='blue-reaper-human-intro.mp3';
+    const download=player.nextElementSibling;
+    download.href=url;
+    download.download='blue-reaper-human-intro.mp3';
+    download.textContent='MP3 letöltése';
+    $('introDescription').textContent='BLUE REAPER Intro · teljes emberi hang · MP3';
+  }catch(error){
+    $('introDescription').textContent='BLUE REAPER Intro · MP3 · az alap hangminta elérhető';
+  }
+}
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;$('install').classList.remove('hidden')});
 $('install').onclick=async()=>{if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null;$('install').classList.add('hidden')}};
 loadSongDraft();
 load();
+loadHumanIntro();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body>
