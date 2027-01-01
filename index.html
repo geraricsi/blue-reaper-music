@@ -38,7 +38,7 @@
     .hero{background:linear-gradient(130deg,#252016,#101820);border:1px solid #80632d;border-radius:20px;padding:20px;margin-bottom:16px}
     h1{font-size:21px;color:var(--gold);margin:5px 0}h3{margin-top:8px}p{color:#c9c3b5}
     input,select,textarea{width:100%;padding:12px;border-radius:11px;border:1px solid #423a2b;background:#202020;color:#fff;margin:6px 0 12px}
-    textarea{resize:vertical}.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:14px 0}.tabs button{padding:10px 4px;font-size:13px}.tabs button.active{background:var(--gold);color:#15110a}
+    textarea{resize:vertical}    .tabs{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:14px 0}.tabs button{padding:10px 4px;font-size:13px}.tabs button.active{background:var(--gold);color:#15110a}
     .chips{display:flex;gap:7px;overflow:auto;margin:12px 0}.chips button{white-space:nowrap}.chips button.active{background:var(--gold);color:#111}
     .track{display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid #302b22}.cover{width:49px;height:49px;border-radius:10px;background:#302719;display:grid;place-items:center;color:var(--gold);font-size:23px;flex-shrink:0;overflow:hidden}.cover img{width:100%;height:100%;object-fit:cover}
     .meta{flex:1;min-width:0}.meta b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.meta small{color:var(--muted)}.actions{display:flex;gap:5px}.actions button{padding:8px}
@@ -59,7 +59,7 @@
 <main>
   <section class="hero"><div class="flame">🔥</div><h1>YOUR MUSIC. YOUR WORLD.</h1><p>Készíts énekelt dalt, majd külön videót a könyvtárad bármelyik zenéjéből.</p></section>
   <div class="tabs">
-    <button class="active" data-tab="home">Kezdőlap</button><button data-tab="library">Könyvtár</button><button data-tab="songwriting">Dalírás</button><button data-tab="owner">Feltöltés</button><button data-tab="about">Névjegy</button>
+    <button class="active" data-tab="home">Kezdőlap</button><button data-tab="library">Könyvtár</button><button data-tab="songwriting">Zenekészítés</button><button data-tab="videogeneration">Videókészítés</button><button data-tab="owner">Feltöltés</button><button data-tab="about">Névjegy</button>
   </div>
   <p id="appNotice" role="status" aria-live="polite"></p>
   <section id="home">
@@ -96,6 +96,8 @@
       <p class="muted" id="songStatus" role="status" aria-live="polite">A kész dal automatikusan bekerül a könyvtárba.</p>
       <div id="songResult" class="videoResult"></div>
     </div>
+  </section>
+  <section id="videogeneration" class="hidden">
     <div class="panel">
       <h3 class="gold">🎬 Külön videókészítés</h3>
       <p class="muted">Válassz egy dalt a könyvtáradból és egy fotót. A videó a kiválasztott dal hangját használja.</p>
@@ -219,7 +221,7 @@ async function editSongTitle(id){
 }
 async function playSong(id){const s=songs.find(x=>x.id===id);if(!s)return;current=s;audio.src=await songURL(s);await audio.play().catch(()=>{});$('nowtitle').textContent=s.title;$('nowgenre').textContent=s.genre+' · BLUE REAPER';$('play').textContent='Ⅱ'}
 document.addEventListener('click',async e=>{
-  const tab=e.target.closest('[data-tab]');if(tab){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===tab));['home','library','songwriting','owner','about'].forEach(id=>$(id).classList.toggle('hidden',id!==tab.dataset.tab))}
+  const tab=e.target.closest('[data-tab]');if(tab){document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===tab));['home','library','songwriting','videogeneration','owner','about'].forEach(id=>$(id).classList.toggle('hidden',id!==tab.dataset.tab))}
   const g=e.target.closest('[data-genre]');if(g){filter=g.dataset.genre;render()}
   const p=e.target.closest('[data-play]');if(p)playSong(p.dataset.play);
   const f=e.target.closest('[data-fav]');if(f){const id=f.dataset.fav;favorites.has(id)?favorites.delete(id):favorites.add(id);const s=songs.find(x=>x.id===id);if(s){s.fav=favorites.has(id);await save(s)}render()}

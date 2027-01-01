@@ -5,6 +5,7 @@ Telepíthető PWA zenelejátszó, dalszöveg-szerkesztő és appon belüli AI-da
 ## Funkciók
 - MP3/WAV/M4A fájlok tartós tárolása az eszközön
 - dalletöltés, cím szerkesztése, keresés, műfajszűrés, kedvencek és lejátszási lista
+- külön Zenekészítés és Videókészítés fül
 - dalszöveg írása, szerkezeti minta beszúrása, dalcím és zenei stílus megadása
 - énekelt dal és videó készítése külön-külön, a videóhoz a könyvtárban lévő dal kiválasztásával
 - a kész énekelt dal automatikus mentése a helyi zenetárba, MP3-letöltéssel
