@@ -11,6 +11,9 @@ Telepíthető PWA zenelejátszó, dalszöveg-szerkesztő és appon belüli AI-da
 - a generált videó MP4-letöltése közvetlenül az alkalmazásból
 - GitHub Pages telepítés és PWA kezdőképernyős használat
 - új, teljes emberi hangzású AI-belépőhang és gyorsítótárazott MP3
+- prémium csomagok árinformációja: 1 hónap 1 200 Ft, 6 hónap 7 200 Ft, 1 év 14 400 Ft
+
+A prémium árak jelenleg csak tájékoztató jellegűek; alkalmazáson belüli fizetés és előfizetés még nincs bekötve.
 
 Írd meg a dalszöveget a **Dalírás** fülön, add meg a címet és stílust, válassz egy fotót, majd indítsd el az énekelt dal és videó generálását egy lépésben. A kész dal bekerül a zenetárba, MP3-ként letölthető; a videót MP4-ként töltheted le az eredmény mellett. A dal és a videó fal.ai szolgáltatón készül; használatához Cloudflare Worker és fal.ai API-kulcs kell, a generálás díjas.
 
