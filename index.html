@@ -258,7 +258,8 @@ $('insertLyricStructure').onclick=()=>{
   lyrics.setSelectionRange(lyrics.value.length,lyrics.value.length);
   saveSongDraft();
 };
-const api=String(window.BRM_API_URL||localStorage.getItem('brm_video_api')||'').trim().replace(/\/+$/,'');
+localStorage.removeItem('brm_video_api');
+const api=String(window.BRM_API_URL||'').trim().replace(/\/+$/,'');
 function readResponse(response){
   return response.json().catch(()=>{throw new Error('Az AI API érvénytelen választ adott.')}).then(data=>{
     if(!response.ok)throw new Error(data.error||`AI API hiba (${response.status}).`);
@@ -277,7 +278,7 @@ function getAudioDuration(blob){
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
 $('generateSong').onclick=async()=>{
   const button=$('generateSong'),title=$('draftTitle').value.trim(),lyrics=$('draftLyrics').value.trim(),style=$('draftStyle').value.trim();
-  if(!api){$('songStatus').textContent='A generáló szerver még nincs telepítve vagy bekötve az alkalmazásba.';return}
+  if(!api){$('songStatus').textContent='A dalgeneráló szerver címe nincs beállítva. A Worker telepítése és a config.js frissítése szükséges.';return}
   if(!title||!lyrics||!style){$('songStatus').textContent='Add meg a dal címét, dalszövegét és stílusát.';return}
   if(title.length>100||lyrics.length>12000||style.length>500){$('songStatus').textContent='A cím legfeljebb 100, a dalszöveg 12 000, a stílus 500 karakter lehet.';return}
   if(!db){$('songStatus').textContent='A zenetár még töltődik. Próbáld újra pár másodperc múlva.';return}
@@ -324,7 +325,7 @@ $('generateSong').onclick=async()=>{
 
 $('generateVideo').onclick=async()=>{
   const button=$('generateVideo'),song=songs.find(item=>item.id===$('videoSong').value),image=$('videoImage').files[0];
-  if(!api){$('videoStatus').textContent='A generáló szerver még nincs telepítve vagy bekötve az alkalmazásba.';return}
+  if(!api){$('videoStatus').textContent='A videógeneráló szerver címe nincs beállítva. A Worker telepítése és a config.js frissítése szükséges.';return}
   if(!song){$('videoStatus').textContent='Válassz ki egy dalt a könyvtárból.';return}
   if(!image){$('videoStatus').textContent='Válassz egy fotót a videóhoz.';return}
   if(!['image/jpeg','image/png','image/webp'].includes(image.type)){$('videoStatus').textContent='JPG, PNG vagy WebP fotót válassz.';return}
